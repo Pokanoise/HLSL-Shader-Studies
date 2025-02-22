@@ -13,40 +13,42 @@ namespace CPI411.SimpleEngine
 
         public Skybox(string[] skyboxTextures, ContentManager Content, GraphicsDevice g)
         {
-            skyBox = Content.Load<Model>("cube");
+            skyBox = Content.Load<Model>("Skybox/cube");
             skyBoxEffect = Content.Load<Effect>("Skybox/Skybox");
             skyBoxTexture = new TextureCube(g, 512, false, SurfaceFormat.Color);
 
             // First Side
             byte[] data = new byte[512 * 512 * 4];
-            Texture2D tempTexture = Content.Load<Texture2D>(skyboxTextures[0]);
+            Texture2D tempTexture = Content.Load<Texture2D>("Skybox/"+ skyboxTextures[0]);
             tempTexture.GetData<byte>(data);
             skyBoxTexture.SetData<byte>(CubeMapFace.PositiveX, data);
-            
+
             // Second Side
-            tempTexture = Content.Load<Texture2D>(skyboxTextures[1]);
-            tempTexture.GetData<byte>(data);
-            skyBoxTexture.SetData<byte>(CubeMapFace.NegativeX, data);
+            for (int i = 1; i < 6; i++)
+            {
+                tempTexture = Content.Load<Texture2D>("Skybox/" + skyboxTextures[i]);
+                tempTexture.GetData<byte>(data);
+                skyBoxTexture.SetData<byte>((CubeMapFace)i, data);
+            }
+            //// Third Side
+            //tempTexture = Content.Load<Texture2D>(skyboxTextures[2]);
+            //tempTexture.GetData<byte>(data);
+            //skyBoxTexture.SetData<byte>(CubeMapFace.PositiveY, data);
 
-            // Third Side
-            tempTexture = Content.Load<Texture2D>(skyboxTextures[2]);
-            tempTexture.GetData<byte>(data);
-            skyBoxTexture.SetData<byte>(CubeMapFace.PositiveY, data);
+            //// Fourth Side
+            //tempTexture = Content.Load<Texture2D>(skyboxTextures[3]);
+            //tempTexture.GetData<byte>(data);
+            //skyBoxTexture.SetData<byte>(CubeMapFace.NegativeY, data);
 
-            // Fourth Side
-            tempTexture = Content.Load<Texture2D>(skyboxTextures[3]);
-            tempTexture.GetData<byte>(data);
-            skyBoxTexture.SetData<byte>(CubeMapFace.NegativeY, data);
+            //// Fifth Side
+            //tempTexture = Content.Load<Texture2D>(skyboxTextures[4]);
+            //tempTexture.GetData<byte>(data);
+            //skyBoxTexture.SetData<byte>(CubeMapFace.PositiveZ, data);
 
-            // Fifth Side
-            tempTexture = Content.Load<Texture2D>(skyboxTextures[4]);
-            tempTexture.GetData<byte>(data);
-            skyBoxTexture.SetData<byte>(CubeMapFace.PositiveZ, data);
-
-            // Sixth Side
-            tempTexture = Content.Load<Texture2D>(skyboxTextures[5]);
-            tempTexture.GetData<byte>(data);
-            skyBoxTexture.SetData<byte>(CubeMapFace.NegativeZ, data);
+            //// Sixth Side
+            //tempTexture = Content.Load<Texture2D>(skyboxTextures[5]);
+            //tempTexture.GetData<byte>(data);
+            //skyBoxTexture.SetData<byte>(CubeMapFace.NegativeZ, data);
 
 
         }

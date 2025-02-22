@@ -4,7 +4,7 @@ float4x4 Projection;
 float4x4 WorldInverseTranspose;
 
 float4 AmbientColor;
-float AmbientIntensity = 1;
+float AmbientIntensity;
 
 float4 DiffuseColor;
 float DiffuseIntensity;
@@ -37,9 +37,11 @@ VertexShaderOutput GourandVertexShaderFunction(VertexShaderInput input)
     VertexShaderOutput output;
     float4 worldPosition = mul(input.Position, World);
     float4 viewPosition = mul(worldPosition, View);
+    
     output.Position = mul(viewPosition, Projection);
     output.WorldPosition = 0;
     output.Normal = 0;
+    
     float3 N = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
     float3 V = normalize(CameraPosition - worldPosition.xyz);
     float3 L = normalize(LightPosition - worldPosition.xyz);
@@ -53,9 +55,8 @@ VertexShaderOutput GourandVertexShaderFunction(VertexShaderInput input)
 
 float4 GourandPixelShaderFunction(VertexShaderOutput input) : COLOR
 {
-    float4 color = input.Color;
-    color.a = 1;
-    return saturate(color); // *** [0, 1]
+    //float4 color = input.Color;
+    return saturate(input.Color); // *** [0, 1]
 }
 
 // *** Phong **********************************
@@ -100,7 +101,7 @@ float4 PhongBlinnPixelShaderFunction(VertexShaderOutput input) : COLOR0
 	
     float4 ambient = AmbientColor * AmbientIntensity;
     float4 diffuse = DiffuseIntensity * DiffuseColor * max(0, dot(N, L));
-    float4 specular = pow(max(0, dot(V, H)), Shininess) * SpecularColor * SpecularIntensity;
+    float4 specular = pow(max(0, dot(N, H)), Shininess) * SpecularColor * SpecularIntensity;
     float4 color = saturate(ambient + diffuse + specular);
     color.a = 1;
     return color;
@@ -113,16 +114,13 @@ float4 SchlickPixelShaderFunction(VertexShaderOutput input) : COLOR0
     float3 N = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
     float3 V = normalize(CameraPosition - input.WorldPosition.xyz);
     float3 L = normalize(LightPosition);
-    float3 H = normalize(L + V);
+    float3 R = reflect(-L, N);
     
-    // Schlick’s approximation for specular reflection
-    float R0 = 0.04; // Reflectivity at normal incidence
-    float cosTheta = max(dot(H, N), 0);
-    float schlickFactor = R0 + (1 - R0) * pow(1 - cosTheta, 5);
-	
+    float t = dot(V, R);
+   
     float4 ambient = AmbientColor * AmbientIntensity;
     float4 diffuse = DiffuseIntensity * DiffuseColor * max(0, dot(N, L));
-    float4 specular = SpecularColor * SpecularIntensity * schlickFactor;
+    float4 specular = SpecularColor * SpecularIntensity * (t / (Shininess - t * Shininess + t));
     float4 color = saturate(ambient + diffuse + specular);
     color.a = 1;
     return color;
@@ -160,7 +158,20 @@ float4 ToonPixelShaderFunction(VertexShaderOutput input) : COLOR
 
 // *** Halflife *******************************
 
-
+float4 HalflifeShaderFunction(VertexShaderOutput input) : COLOR
+{
+    float3 N = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
+    float3 V = normalize(CameraPosition - input.WorldPosition.xyz);
+    float3 L = normalize(LightPosition);
+    float3 R = reflect(-L, N);
+	
+    float4 ambient = AmbientColor * AmbientIntensity;
+    float4 diffuse = DiffuseIntensity * DiffuseColor * pow(0.5 * (dot(N, L) + 1), 2);
+    float4 specular = pow(max(0, dot(V, R)), Shininess) * SpecularColor * SpecularIntensity;
+    float4 color = saturate(ambient + diffuse + specular);
+    color.a = 1;
+    return color;
+}
 
 technique Gourand
 {
@@ -212,6 +223,6 @@ technique Halflife
     Pass Pass1
     {
         VertexShader = compile vs_4_0 PhongVertexShaderFunction();
-        PixelShader = compile ps_4_0 ToonPixelShaderFunction();
+        PixelShader = compile ps_4_0 HalflifeShaderFunction();
     }
 }
