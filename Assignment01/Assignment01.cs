@@ -1,10 +1,58 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using SharpDX.MediaFoundation;
 using System;
 using System.Collections.Generic;
 
+/*  Checklist
 
+Basic User Interfaces (20Pts)
+
+    ✅ • Rotate the camera : Mouse Left Drag (5 Pts)
+    ✅ • Change the distance of camera to the center: Mouse Right Drag (5 Pts)
+    • Translate the camera: Mouse Middle Drag (5 Pts)
+    ✅ • Rotate the light: Arrow keys(5 Pts)
+    ✅• Reset camera and light: "S" Key to reset the camera and light as a default
+
+Geometry Loader (10Pts)
+
+    ✅ • 1: A box with six sides is displayed
+    ✅ • 2: A sphere
+    ✅ • 3: A torus
+    ✅ • 4: A tea pot
+    ✅ • 5: A bunny mesh model
+
+Shader/Lighting Models (70 Pts)
+_____________________________________________________
+
+    ✅ • F1. Gouraud (Phong per vertex) (5 Pts)
+    ✅ • F2. Phong per pixel (5 Pts)
+    ✅ • F3. PhongBlinn (5 Pts)
+    ✅ • F4. Schlick (5 Pts)
+    ✅ • F5. Toon (5 Pts)
+    ✅ • F6. HalfLife (5 Pts)
+
+    The light properties can be changed by pressing (10 Pts)
+
+    ✅ • L/l: Increase the intensity of light (+ Shift key: decrease)
+    ✅ • R/r: Increase the red value of light (+ Shift key: decrease)
+    ✅ • G/g: Increase the green value of light (+ Shift key: decrease)
+    ✅ • B/b: Increase the blue value of light (+ Shift key: decrease)
+
+    The specular intensity can be changed by pressing (5 Pts)
+    ✅• + (plus): Increases the intensity
+    ✅ • - (minus): Decreases the intensity
+
+    The shininess can be changed by pressing (5 Pts)
+    ✅ • Left Control and + (plus): Increases
+    ✅ • Left Control and – (minus): Decreases
+
+    The text information can be displayed by pressing:
+    • ?: Show/hide the help screen showing the information of key/mouse controls (10 Pts)
+    • H/h: Show/hide all information used in the shader such as camera angle, light angle, shader
+    type, intensity, specular, rgb values of light, etc.(10 Pts)
+*/
 namespace Assignment01
 {
     public class Assignment01 : Game
@@ -37,16 +85,18 @@ namespace Assignment01
         float ambientIntensity = 1f;
         float diffuseIntensity = 1.0f;
         float specularIntensity = 1.0f;
-        float shininess = 20f;
+        float shininess = 0.5f;
 
 
         Vector3 cameraPosition = new Vector3(1, 1, 1);
-
+        Point prevMousePosition;
         float angle = 0;
         float angle2 = 0;
         float distance = 15f;
 
         float lightAngle = 0;
+        float cameraAngle = 0;
+        Vector3 offset; 
 
         MouseState PreviousMouseState;
         KeyboardState PreviousKeyboardState;  
@@ -112,10 +162,10 @@ namespace Assignment01
             MouseState CurrentMouseState = Mouse.GetState();
             KeyboardState previousKeyboardState;
 
+          
 
-
-        // Update camera position based on angle and distance
-        cameraPosition = distance * new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
+            // Update camera position based on angle and distance
+            cameraPosition = distance * new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
 
             // Reset the light and camera
             if (Keyboard.GetState().IsKeyDown(Keys.S))
@@ -124,6 +174,18 @@ namespace Assignment01
                 lightPosition = new Vector3(1, 1, 1);
                 lightAngle = 0f;
                 cameraPosition = new Vector3(1, 1, 1);
+                
+                angle = 0;
+                angle2 = 0;
+                distance = 10.0f;
+
+                diffuseColor.X = 1f;
+                diffuseColor.Y = 1f;
+                diffuseColor.Z = 1f;
+
+                shininess = 0.5f;
+                offset = Vector3.One;
+
             }
 
             float lightRotationFactor = 0.05f;
@@ -164,10 +226,10 @@ namespace Assignment01
                 Matrix.CreateRotationX(angle2) * Matrix.CreateRotationY(angle));
 
             Vector3 camera = Vector3.Transform(
-                new Vector3(0, 0, distance),
+                new Vector3(0, 0, distance) + offset,
                 Matrix.CreateRotationX(angle2) * Matrix.CreateRotationY(angle));
 
-            view = Matrix.CreateLookAt(camera, Vector3.Zero, cameraUp);
+            view = Matrix.CreateLookAt(camera, Vector3.Transform(offset, Matrix.CreateRotationX(angle2) * Matrix.CreateRotationZ(angle)), cameraUp);
 
             // Rotate camera with left mouse button
             if ((CurrentMouseState.LeftButton == ButtonState.Pressed) && (PreviousMouseState.LeftButton == ButtonState.Pressed))
@@ -187,21 +249,12 @@ namespace Assignment01
             }
 
 
-            // Translate the camera along the X and Y plane using the middle mouse button
-            if ((CurrentMouseState.MiddleButton == ButtonState.Pressed) && (PreviousMouseState.MiddleButton == ButtonState.Pressed))
+            // Check if middle mouse button is pressed
+            if ((Mouse.GetState().MiddleButton == ButtonState.Pressed) && PreviousMouseState.MiddleButton == ButtonState.Pressed)
             {
-                float translationSpeed = 0.05f; // Adjust for sensitivity
+                offset.X += (PreviousMouseState.X - CurrentMouseState.X) * 0.01f;
+                offset.Y -= (PreviousMouseState.Y - CurrentMouseState.Y) * 0.01f;
 
-                // Get the difference in mouse movement
-                float deltaX = (PreviousMouseState.X - CurrentMouseState.X) * translationSpeed;
-                float deltaY = (PreviousMouseState.Y - CurrentMouseState.Y) * translationSpeed;
-
-                // Move the camera along the right and up vectors
-                Vector3 cameraRightVector = Vector3.Transform(Vector3.Right, Matrix.CreateRotationY(angle));
-                Vector3 cameraUpVector = Vector3.Transform(Vector3.Up, Matrix.CreateRotationX(angle2));
-
-                cameraPosition += cameraRightVector * deltaX;  // Move left/right
-                cameraPosition += cameraUpVector * deltaY;     // Move up/down
             }
 
 
@@ -209,15 +262,15 @@ namespace Assignment01
             if (Keyboard.GetState().IsKeyDown(Keys.OemPlus)) specularIntensity += 0.1f;
             if (Keyboard.GetState().IsKeyDown(Keys.OemMinus)) specularIntensity -= 0.1f;
 
-            float adjustment = keyboardState.IsKeyDown(Keys.LeftShift) ? -0.1f : 0.1f;
+            float adjustment = keyboardState.IsKeyDown(Keys.LeftShift) ? 1f : -1f;
 
             // Adjust light color components
             if (keyboardState.IsKeyDown(Keys.R))
-                diffuseColor.X = MathHelper.Clamp(diffuseColor.X + adjustment, 0f, 1f);
+                diffuseColor.X = MathHelper.Clamp(diffuseColor.X + adjustment, 0f, 255f);
             if (keyboardState.IsKeyDown(Keys.G))
-                diffuseColor.Y = MathHelper.Clamp(diffuseColor.Y + adjustment, 0f, 1f);
+                diffuseColor.Y = MathHelper.Clamp(diffuseColor.Y + adjustment, 0f, 255f);
             if (keyboardState.IsKeyDown(Keys.B))
-                diffuseColor.Z = MathHelper.Clamp(diffuseColor.Z + adjustment, 0f, 1f);
+                diffuseColor.Z = MathHelper.Clamp(diffuseColor.Z + adjustment, 0f, 255f);
 
             // Adjust specular intensity
             if (keyboardState.IsKeyDown(Keys.OemPlus))
@@ -227,16 +280,18 @@ namespace Assignment01
 
             // Adjust shininess
             if (keyboardState.IsKeyDown(Keys.LeftControl) && keyboardState.IsKeyDown(Keys.OemPlus))
-                shininess = MathHelper.Clamp(shininess + 1f, 1f, 128f);
+                shininess = MathHelper.Clamp(shininess + 0.05f, 0f, 1f);
             if (keyboardState.IsKeyDown(Keys.LeftControl) && keyboardState.IsKeyDown(Keys.OemMinus))
-                shininess = MathHelper.Clamp(shininess - 1f, 1f, 128f);
+                shininess = MathHelper.Clamp(shininess - 0.05f, 0f, 1f);
 
             if ((Keyboard.GetState().IsKeyDown(Keys.OemQuestion)) && PreviousKeyboardState.IsKeyUp(Keys.OemQuestion)) toggleHelpScreen = !toggleHelpScreen;
+            if ((Keyboard.GetState().IsKeyDown(Keys.H)) && PreviousKeyboardState.IsKeyUp(Keys.H)) showStats = !showStats;
 
             PreviousMouseState = Mouse.GetState();
             PreviousKeyboardState = Keyboard.GetState();
 
-            
+            lightAngle = CalculateLightSurfaceAngle();
+            cameraAngle = CalculateCameraAngle();
 
             base.Update(gameTime);
         }
@@ -292,18 +347,28 @@ namespace Assignment01
             }
 
             // Add UI
-            if (showStats == false)
+            if (showStats)
             {
                 _spriteBatch.Begin();
-                _spriteBatch.DrawString(font, "Camera Angle: " + angle.ToString(), new Vector2(30, 20), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Light Angle: " + lightAngle.ToString(), new Vector2(30, 50), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Camera Angle: " + cameraAngle.ToString("0.00") + "\u00B0", new Vector2(30, 20), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Light Angle: " + lightAngle.ToString("0.00") + "\u00B0", new Vector2(30, 50), Color.LemonChiffon);
                 _spriteBatch.DrawString(font, "Shader: " + currentTechnique, new Vector2(30, 80), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Intensity (Amb, Diff, Spec):", new Vector2(30, 110), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "____________________", new Vector2(30, 115), Color.LemonChiffon);
 
+                _spriteBatch.DrawString(font, "Intensity (A,D,S):", new Vector2(30, 110), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "_____________", new Vector2(30, 115), Color.LemonChiffon);
                 _spriteBatch.DrawString(font, "( " + ambientIntensity.ToString() + ", " + diffuseIntensity.ToString() + ", " + specularIntensity.ToString() + " )",new Vector2(30, 140), Color.LemonChiffon);
 
-               
+                _spriteBatch.DrawString(font, "RGB (R,G,B):", new Vector2(30, 170), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "__________", new Vector2(30, 175), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "( " + diffuseColor.X.ToString() + ", " + diffuseColor.Y.ToString() + ", " + diffuseColor.Z.ToString() + " )", new Vector2(30, 200), Color.LemonChiffon);
+
+                _spriteBatch.DrawString(font, "Shininess: " + (shininess * 100).ToString("0") + "%", new Vector2(30, 230), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Distance: " + distance.ToString("0.00"), new Vector2(30, 260), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Camera Position (X,Y,Z):", new Vector2(30, 290), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "___________________", new Vector2(30, 295), Color.LemonChiffon);
+                //_spriteBatch.DrawString(font, "( " + cameraPosition.X.ToString("0.000") + ", " + cameraPosition.Y.ToString("0.000") + ", " + cameraPosition.Z.ToString("0.000") + " )", new Vector2(30, 320), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "( " + offset.X.ToString("0.000") + ", " + offset.Y.ToString("0.000") + ", " + offset.Z.ToString("0.000") + " )", new Vector2(30, 320), Color.LemonChiffon);
+
 
 
 
@@ -333,5 +398,18 @@ namespace Assignment01
 
             base.Draw(gameTime);
         }
+
+        float CalculateLightSurfaceAngle()
+        {
+            float lightSurfaceAngle = (float)Math.Atan2(lightPosition.X, lightPosition.Z);
+            return MathHelper.ToDegrees(lightSurfaceAngle); // Convert radians to degrees
+        }
+
+        float CalculateCameraAngle()
+        {
+            return MathHelper.ToDegrees((float)Math.Atan2(cameraPosition.Z, cameraPosition.X));
+        }
+
+
     }
 }

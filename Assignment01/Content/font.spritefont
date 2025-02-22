@@ -50,11 +50,18 @@ with.
     character set. The characters are ordered according to the Unicode standard.
     See the documentation for more information.
     -->
-    <CharacterRegions>
-      <CharacterRegion>
-        <Start>&#32;</Start>
-        <End>&#126;</End>
-      </CharacterRegion>
-    </CharacterRegions>
+	  <CharacterRegions>
+		  <CharacterRegion>
+			  <Start>32</Start>
+			  <End>126</End>
+			  <!-- Basic ASCII characters -->
+		  </CharacterRegion>
+		  <CharacterRegion>
+			  <Start>176</Start>
+			  <!-- Unicode for ° -->
+			  <End>176</End>
+		  </CharacterRegion>
+	  </CharacterRegions>
+
   </Asset>
 </XnaContent>
