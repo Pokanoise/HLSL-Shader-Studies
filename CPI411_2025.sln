@@ -17,7 +17,13 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "SimpleEngine", "SimpleEngin
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Lab05", "Lab05\Lab05.csproj", "{1E48C569-B4DB-49F8-9F93-22CCD63B55A4}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lab06", "Lab06\Lab06.csproj", "{5B2FD6E9-F323-41FC-A137-E382BABC27BB}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Lab06", "Lab06\Lab06.csproj", "{5B2FD6E9-F323-41FC-A137-E382BABC27BB}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Lab07", "Lab07\Lab07.csproj", "{72BEA9E7-1317-43CC-A653-D7A4A65757E3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Final Project - Generating Complex Procedural Terrain", "Final Project - Generating Complex Procedural Terrain\Final Project - Generating Complex Procedural Terrain.csproj", "{F7CDBCC2-8845-422A-A27B-CEA039E358AE}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lab08", "Lab08\Lab08.csproj", "{BFC062A3-F50D-4825-B3BD-1F77E74D7C12}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -57,6 +63,18 @@ Global
 		{5B2FD6E9-F323-41FC-A137-E382BABC27BB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5B2FD6E9-F323-41FC-A137-E382BABC27BB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5B2FD6E9-F323-41FC-A137-E382BABC27BB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{72BEA9E7-1317-43CC-A653-D7A4A65757E3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{72BEA9E7-1317-43CC-A653-D7A4A65757E3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{72BEA9E7-1317-43CC-A653-D7A4A65757E3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{72BEA9E7-1317-43CC-A653-D7A4A65757E3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F7CDBCC2-8845-422A-A27B-CEA039E358AE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F7CDBCC2-8845-422A-A27B-CEA039E358AE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F7CDBCC2-8845-422A-A27B-CEA039E358AE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F7CDBCC2-8845-422A-A27B-CEA039E358AE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BFC062A3-F50D-4825-B3BD-1F77E74D7C12}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BFC062A3-F50D-4825-B3BD-1F77E74D7C12}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BFC062A3-F50D-4825-B3BD-1F77E74D7C12}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BFC062A3-F50D-4825-B3BD-1F77E74D7C12}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

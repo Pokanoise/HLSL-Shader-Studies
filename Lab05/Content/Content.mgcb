@@ -39,12 +39,6 @@
 /processorParam:TextureFormat=Compressed
 /build:Font.spritefont
 
-#begin Skybox.fx
-/importer:EffectImporter
-/processor:EffectProcessor
-/processorParam:DebugMode=Auto
-/build:Skybox.fx
-
 #begin SunsetPNG1.png
 /importer:TextureImporter
 /processor:TextureProcessor

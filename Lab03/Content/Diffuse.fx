@@ -2,6 +2,7 @@
 float4x4 View;
 float4x4 Projection;
 float4x4 WorldInverseTranspose;
+
 float4 AmbientColor;
 float AmbientIntensity;
 float3 DiffuseLightDirection;

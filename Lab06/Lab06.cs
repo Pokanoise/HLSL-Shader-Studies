@@ -174,7 +174,7 @@ namespace Lab06
                 {
                     foreach (ModelMeshPart part in mesh.MeshParts)
                     {
-                        ///...
+                        
                         effect.Parameters["World"].SetValue(mesh.ParentBone.Transform);
                         effect.Parameters["View"].SetValue(view);
                         effect.Parameters["Projection"].SetValue(projection);
