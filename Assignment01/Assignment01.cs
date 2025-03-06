@@ -159,8 +159,6 @@ namespace Assignment01
 
             // Get current mouse state
             MouseState CurrentMouseState = Mouse.GetState();
-            KeyboardState previousKeyboardState;
-
           
 
             // Update camera position based on angle and distance

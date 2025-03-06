@@ -1,0 +1,52 @@
+﻿float4x4 World;
+float4x4 View;
+float4x4 Projection;
+float3 CameraPosition;
+Texture SkyBoxTexture;
+
+samplerCUBE SkyBoxSampler = sampler_state
+{
+    texture = <SkyBoxTexture>;
+    magfilter = LINEAR;
+    minfilter = LINEAR;
+    mipfilter = LINEAR;
+    AddressU = Mirror;
+    AddressV = Mirror;
+};
+
+struct VertexShaderInput
+{
+    float4 Position : POSITION;
+};
+
+struct VertexShaderOutput
+{
+    float4 Position : POSITION0;
+    float3 TextureCoordinate : TEXCOORD0;
+};
+
+VertexShaderOutput SkyboxVertexShaderFunction(VertexShaderInput input)
+{
+    VertexShaderOutput output;
+    float4 worldPosition = mul(input.Position, World);
+    float4 viewPosition = mul(worldPosition, View);
+    output.Position = mul(viewPosition, Projection);
+    
+    float4 VertexPosition = worldPosition;
+    output.TextureCoordinate = VertexPosition.xyz - CameraPosition;
+    return output;
+}
+
+float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
+{
+    return texCUBE(SkyBoxSampler, normalize(input.TextureCoordinate));
+}
+
+technique Skybox
+{
+    Pass Pass1
+    {
+        VertexShader = compile vs_4_0 SkyboxVertexShaderFunction();
+        PixelShader = compile ps_4_0 PixelShaderFunction();
+    }
+}
