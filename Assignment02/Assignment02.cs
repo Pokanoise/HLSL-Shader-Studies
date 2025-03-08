@@ -333,14 +333,13 @@ namespace Assignment02
                 _spriteBatch.DrawString(font, "Reset Camera & Light: S", new Vector2(550, 130), Color.White);
                 _spriteBatch.DrawString(font, "Change Model: 1-6", new Vector2(550, 150), Color.White);
                 _spriteBatch.DrawString(font, "Change Shader: F7-F10", new Vector2(550, 170), Color.White);
-                _spriteBatch.DrawString(font, "Adjust Light: L, R, G, B", new Vector2(550, 190), Color.White);
-                _spriteBatch.DrawString(font, "Reflectivity: +/-", new Vector2(550, 210), Color.White);
-                _spriteBatch.DrawString(font, "Fresnel Power: Q/q", new Vector2(550, 230), Color.White);
-                _spriteBatch.DrawString(font, "Fresnel Scale: W/w", new Vector2(550, 250), Color.White);
-                _spriteBatch.DrawString(font, "Fresnel Bias: E/e", new Vector2(550, 270), Color.White);
-                _spriteBatch.DrawString(font, "etaRatio R: R/r", new Vector2(550, 290), Color.White);
-                _spriteBatch.DrawString(font, "etaRatio G: G/g", new Vector2(550, 310), Color.White);
-                _spriteBatch.DrawString(font, "etaRatio B: B/b", new Vector2(550, 330), Color.White);
+                _spriteBatch.DrawString(font, "Reflectivity: +/-", new Vector2(550, 190), Color.White);
+                _spriteBatch.DrawString(font, "Fresnel Power: Q/q", new Vector2(550, 210), Color.White);
+                _spriteBatch.DrawString(font, "Fresnel Scale: W/w", new Vector2(550, 230), Color.White);
+                _spriteBatch.DrawString(font, "Fresnel Bias: E/e", new Vector2(550, 250), Color.White);
+                _spriteBatch.DrawString(font, "etaRatio R: R/r", new Vector2(550, 270), Color.White);
+                _spriteBatch.DrawString(font, "etaRatio G: G/g", new Vector2(550, 290), Color.White);
+                _spriteBatch.DrawString(font, "etaRatio B: B/b", new Vector2(550, 310), Color.White);
                 _spriteBatch.End();
             }
 
