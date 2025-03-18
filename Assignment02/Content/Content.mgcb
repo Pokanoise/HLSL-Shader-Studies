@@ -146,11 +146,29 @@
 /processorParam:TextureFormat=Compressed
 /build:Models/Torus.FBX
 
+#begin Shaders/ChromaticDispersion.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/ChromaticDispersion.fx
+
+#begin Shaders/Fresnel.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/Fresnel.fx
+
 #begin Shaders/Reflection.fx
 /importer:EffectImporter
 /processor:EffectProcessor
 /processorParam:DebugMode=Auto
 /build:Shaders/Reflection.fx
+
+#begin Shaders/Refraction.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:Shaders/Refraction.fx
 
 #begin Shaders/TheShader.fx
 /importer:EffectImporter

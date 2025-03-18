@@ -4,8 +4,8 @@ using Microsoft.Xna.Framework.Input;
 using CPI411.SimpleEngine;
 using System.Collections.Generic;
 using System;
-using SharpDX.MediaFoundation;
-using System.Reflection.Metadata;
+using System.Reflection;
+
 
 namespace Assignment02
 {
@@ -67,10 +67,9 @@ namespace Assignment02
         Skybox office, daytime, custom, test, currentSkybox;
 
         SpriteFont font;
-        Texture2D texture;
+        Texture2D texture, helicopterTexture;
 
-        Effect effect;
-        string currentTechnique = "Reflection";
+        Effect currentShader, Reflection, Refraction, RefractionDispersion, Fresnel;
 
         Vector3 cameraPosition = new Vector3(1, 1, 1);
         float angle = 0;
@@ -78,7 +77,19 @@ namespace Assignment02
         float cameraAngle = 0;
         Vector3 offset;
         float distance = 15f;
-    
+
+        float Reflectivity = 0.5f;
+        Vector3 etaRatioRGB = new Vector3(1.14f, 1.16f, 1.18f);
+        float fresnelScale = 1.0f;
+        float fresnelBias = 0.5f;
+        float etaRatio = 1.5f;
+        float fresnelPower = 2.0f;
+        bool useTexture = false;
+
+        Vector3 lightPosition = new Vector3(1, 1, 1);
+        float lightAngle = 0;
+
+
 
         public Assignment02()
         {
@@ -99,6 +110,8 @@ namespace Assignment02
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
             texture = Content.Load<Texture2D>("Models/HelicopterTexture");
+            helicopterTexture = texture = Content.Load<Texture2D>("Models/HelicopterTexture");
+
 
             // Load the skybox from Dictionary SkyboxList
             string[] testColorsTextures = skyboxImageSets[SkyboxList.testColors];
@@ -116,12 +129,18 @@ namespace Assignment02
             // Set the default skybox
             currentSkybox = test;
             
-
             // Load the models from Dictionary Modellist
             foreach (ModelList model in Enum.GetValues(typeof(ModelList)))
                 models[model] = Content.Load<Model>("Models/" + model.ToString().ToLower());
 
-            effect = Content.Load<Effect>("Shaders/TheShader");
+            // Load the Shaders
+            Reflection            = Content.Load<Effect>("Shaders/Reflection");
+            Refraction            = Content.Load<Effect>("Shaders/Refraction");
+            RefractionDispersion  = Content.Load<Effect>("Shaders/ChromaticDispersion");
+            Fresnel              = Content.Load<Effect>("Shaders/Fresnel");
+
+            currentShader = Reflection;
+
 
             font = Content.Load<SpriteFont>("Font");
         }
@@ -132,8 +151,9 @@ namespace Assignment02
                 Exit();
             
             MouseState CurrentMouseState = Mouse.GetState();
+            KeyboardState keyboardState = Keyboard.GetState();
 
-            //cameraPosition = distance * new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
+            cameraPosition = distance * new Vector3((float)Math.Sin(angle), 0, (float)Math.Cos(angle));
 
             // Switch models with keys 1-6
             foreach (ModelList model in Enum.GetValues(typeof(ModelList)))
@@ -147,12 +167,32 @@ namespace Assignment02
 
 
             // Switch shaders with keys F7-F10
-            if (Keyboard.GetState().IsKeyDown(Keys.F7))  currentTechnique = "Reflection";
-            if (Keyboard.GetState().IsKeyDown(Keys.F8))  currentTechnique = "Refraction";
-            if (Keyboard.GetState().IsKeyDown(Keys.F9))  currentTechnique = "RefractionDispersion";
-            if (Keyboard.GetState().IsKeyDown(Keys.F10)) currentTechnique = "Fresnel";
+            if (Keyboard.GetState().IsKeyDown(Keys.F7))  currentShader = Reflection;
+            if (Keyboard.GetState().IsKeyDown(Keys.F8))  currentShader = Refraction;
+            if (Keyboard.GetState().IsKeyDown(Keys.F9))  currentShader = RefractionDispersion;
+            if (Keyboard.GetState().IsKeyDown(Keys.F10)) currentShader = Fresnel;
 
+            // Change Reflectivity
+            if (Keyboard.GetState().IsKeyDown(Keys.OemPlus)) Reflectivity += 0.05f;
+            if (Keyboard.GetState().IsKeyDown(Keys.OemMinus)) Reflectivity -= 0.05f;
 
+            Reflectivity = MathHelper.Clamp(Reflectivity, 0, 1);
+
+            float adjustment = Keyboard.GetState().IsKeyDown(Keys.LeftShift) ? 0.05f : -0.05f;
+
+            // Change Fresnel Power
+            if (Keyboard.GetState().IsKeyDown(Keys.Q)) fresnelPower = MathHelper.Clamp(fresnelPower + adjustment, 1, 10);
+
+            // Change Fresnel Scale
+            if (Keyboard.GetState().IsKeyDown(Keys.W)) fresnelScale = MathHelper.Clamp(fresnelScale + adjustment, 0.1f, 5);
+
+            // Change Fresnel Bias
+            if (Keyboard.GetState().IsKeyDown(Keys.E)) fresnelBias = MathHelper.Clamp(fresnelBias + adjustment, 0, 1);
+
+            // Change Eta Ratio
+            if (Keyboard.GetState().IsKeyDown(Keys.R)) etaRatioRGB.X = MathHelper.Clamp(etaRatioRGB.X + adjustment, 1.10f, 1.30f);
+            if (Keyboard.GetState().IsKeyDown(Keys.G)) etaRatioRGB.Y = MathHelper.Clamp(etaRatioRGB.Y + adjustment, 1.12f, 1.32f);
+            if (Keyboard.GetState().IsKeyDown(Keys.B)) etaRatioRGB.Z = MathHelper.Clamp(etaRatioRGB.Z + adjustment, 1.14f, 1.35f);
 
             // Camera transformations
             Vector3 cameraUp = Vector3.Transform(
@@ -163,6 +203,18 @@ namespace Assignment02
             new Vector3(0, 0, distance) + offset,
                 Matrix.CreateRotationX(angle2) * Matrix.CreateRotationY(angle));
             view = Matrix.CreateLookAt(camera, Vector3.Transform(offset, Matrix.CreateRotationX(angle2) * Matrix.CreateRotationZ(angle)), cameraUp);
+
+            // Rotate the light
+            float lightRotationFactor = 0.05f;
+
+            if (keyboardState.IsKeyDown(Keys.Up))
+                lightPosition = Vector3.Transform(lightPosition, Matrix.CreateRotationY(lightRotationFactor));
+            if (keyboardState.IsKeyDown(Keys.Down))
+                lightPosition = Vector3.Transform(lightPosition, Matrix.CreateRotationY(-lightRotationFactor));
+            if (keyboardState.IsKeyDown(Keys.Left))
+                lightPosition = Vector3.Transform(lightPosition, Matrix.CreateRotationX(-lightRotationFactor));
+            if (keyboardState.IsKeyDown(Keys.Right))
+                lightPosition = Vector3.Transform(lightPosition, Matrix.CreateRotationX(lightRotationFactor));
 
             // Rotate camera with left mouse button
             if ((CurrentMouseState.LeftButton == ButtonState.Pressed) && (PreviousMouseState.LeftButton == ButtonState.Pressed))
@@ -190,6 +242,28 @@ namespace Assignment02
 
             }
 
+            // Reset Camera with S
+            if (Keyboard.GetState().IsKeyDown(Keys.S))
+            {
+                lightPosition = new Vector3(1, 1, 1);
+                lightAngle = 0f;
+                cameraPosition = new Vector3(1, 1, 1);
+
+                angle = 0;
+                angle2 = 0;
+                distance = 10.0f;
+
+                Reflectivity = 0.5f;
+                etaRatioRGB = new Vector3(1.14f, 1.16f, 1.18f);
+                fresnelScale = 1.0f;
+                fresnelBias = 0.5f;
+                etaRatio = 1.5f;
+                fresnelPower = 2.0f;
+                cameraAngle = 0;
+                lightAngle = 0;
+                offset = Vector3.One;
+            }
+
             if ((Keyboard.GetState().IsKeyDown(Keys.OemQuestion)) && PreviousKeyboardState.IsKeyUp(Keys.OemQuestion)) toggleHelpScreen = !toggleHelpScreen;
             if ((Keyboard.GetState().IsKeyDown(Keys.H)) && PreviousKeyboardState.IsKeyUp(Keys.H)) showStats = !showStats;
 
@@ -197,6 +271,7 @@ namespace Assignment02
             PreviousKeyboardState = Keyboard.GetState();
 
             cameraAngle = CalculateCameraAngle();
+            lightAngle = CalculateLightSurfaceAngle();
 
 
             base.Update(gameTime);
@@ -218,26 +293,91 @@ namespace Assignment02
 
             Model modelToDraw = models[activeModel];
 
-            effect.CurrentTechnique = effect.Techniques[currentTechnique];
-            foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+            if (activeModel == ModelList.helicopter) drawModelWithTexture(models[activeModel]);
+            if (activeModel != ModelList.helicopter) drawModel(models[activeModel]);
+
+
+            // Add UI
+            if (showStats)
             {
-                foreach (ModelMesh mesh in modelToDraw.Meshes)
+                string shaderName = currentShader.Name;
+                shaderName = shaderName.Replace("Shaders/", "");
+                
+                int startY = 30;
+                int spacing = 30;
+
+                _spriteBatch.Begin();
+                _spriteBatch.DrawString(font, "Camera Angle: " + cameraAngle.ToString("0.00") + "\u00B0", new Vector2(30, startY), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Light Angle: " + lightAngle.ToString("0.00") + "\u00B0", new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Shader: " + shaderName, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Distance: " + distance.ToString("0.00"), new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Camera Position (X,Y,Z):", new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "___________________", new Vector2(30, startY + 5), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "( " + offset.X.ToString("0.000") + ", " + offset.Y.ToString("0.000") + ", " + offset.Z.ToString("0.000") + " )", new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Reflectivity: " + Reflectivity.ToString("0.00"), new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Fresnel Power: " + fresnelPower.ToString("0.00"), new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Fresnel Scale: " + fresnelScale.ToString("0.00"), new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Fresnel Bias: " + fresnelBias.ToString("0.00"), new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "etaRatio RGB: (" + etaRatioRGB.X.ToString("0.00") + ", " + etaRatioRGB.Y.ToString("0.00") + ", " + etaRatioRGB.Z.ToString("0.00") + ")", new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.End();
+            }
+
+            if (toggleHelpScreen)
+            {
+                _spriteBatch.Begin();
+                _spriteBatch.DrawString(font, "Controls:", new Vector2(550, 20), Color.Yellow);
+                _spriteBatch.DrawString(font, "Rotate Camera: Left Mouse Drag", new Vector2(550, 50), Color.White);
+                _spriteBatch.DrawString(font, "Zoom: Right Mouse Drag", new Vector2(550, 70), Color.White);
+                _spriteBatch.DrawString(font, "Pan: Middle Mouse Drag", new Vector2(550, 90), Color.White);
+                _spriteBatch.DrawString(font, "Rotate Light: Arrow Keys", new Vector2(550, 110), Color.White);
+                _spriteBatch.DrawString(font, "Reset Camera & Light: S", new Vector2(550, 130), Color.White);
+                _spriteBatch.DrawString(font, "Change Model: 1-6", new Vector2(550, 150), Color.White);
+                _spriteBatch.DrawString(font, "Change Shader: F7-F10", new Vector2(550, 170), Color.White);
+                _spriteBatch.DrawString(font, "Reflectivity: +/-", new Vector2(550, 190), Color.White);
+                _spriteBatch.DrawString(font, "Fresnel Power: Q/q", new Vector2(550, 210), Color.White);
+                _spriteBatch.DrawString(font, "Fresnel Scale: W/w", new Vector2(550, 230), Color.White);
+                _spriteBatch.DrawString(font, "Fresnel Bias: E/e", new Vector2(550, 250), Color.White);
+                _spriteBatch.DrawString(font, "etaRatio R: R/r", new Vector2(550, 270), Color.White);
+                _spriteBatch.DrawString(font, "etaRatio G: G/g", new Vector2(550, 290), Color.White);
+                _spriteBatch.DrawString(font, "etaRatio B: B/b", new Vector2(550, 310), Color.White);
+                _spriteBatch.End();
+            }
+
+
+            _spriteBatch.Begin();
+            _spriteBatch.DrawString(font, "Toggle Shader Info: H/h", new Vector2(30, 425), Color.White);
+            _spriteBatch.DrawString(font, "Toggle Help: ?", new Vector2(30, 400), Color.Yellow);
+            _spriteBatch.End();
+
+            base.Draw(gameTime);
+        }
+
+        void drawModelWithTexture(Model helicopter)
+        {
+            useTexture = true;
+            currentShader.CurrentTechnique = currentShader.Techniques[0];
+            foreach (EffectPass pass in currentShader.CurrentTechnique.Passes)
+            {
+                foreach (ModelMesh mesh in helicopter.Meshes)
                 {
                     foreach (ModelMeshPart part in mesh.MeshParts)
                     {
-                        effect.Parameters["World"].SetValue(mesh.ParentBone.Transform);
-                        effect.Parameters["View"].SetValue(view);
-                        effect.Parameters["Projection"].SetValue(projection);
+                        currentShader.Parameters["World"].SetValue(mesh.ParentBone.Transform);
+                        currentShader.Parameters["View"].SetValue(view);
+                        currentShader.Parameters["Projection"].SetValue(projection);
 
-                        Matrix worldInverseTranspose =
-                            Matrix.Transpose(Matrix.Invert(mesh.ParentBone.Transform));
+                        Matrix worldInverseTranspose = Matrix.Transpose(Matrix.Invert(mesh.ParentBone.Transform));
 
-                        effect.Parameters["WorldInverseTranspose"].SetValue(worldInverseTranspose);
-                        effect.Parameters["CameraPosition"].SetValue(cameraPosition);
-                        effect.Parameters["environmentMap"].SetValue(currentSkybox.skyBoxTexture);
+                        currentShader.Parameters["WorldInverseTranspose"].SetValue(worldInverseTranspose);
+                        currentShader.Parameters["CameraPosition"].SetValue(cameraPosition);
+                        currentShader.Parameters["environmentMap"].SetValue(currentSkybox.skyBoxTexture);
+                        currentShader.Parameters["Reflectivity"].SetValue(Reflectivity);
+                        currentShader.Parameters["etaRatio"].SetValue(etaRatio);
+                        currentShader.Parameters["fresnelPower"].SetValue(fresnelPower);
+                        currentShader.Parameters["fresnelScale"].SetValue(fresnelScale);
+                        currentShader.Parameters["fresnelBias"].SetValue(fresnelBias);
 
-                        if (activeModel == ModelList.helicopter)
-                            effect.Parameters["decalMap"].SetValue(texture);
+                        currentShader.Parameters["decalMap"].SetValue(helicopterTexture);
 
                         pass.Apply();
                         GraphicsDevice.SetVertexBuffer(part.VertexBuffer);
@@ -252,53 +392,49 @@ namespace Assignment02
                     }
                 }
             }
+        }
 
-            // Add UI
-            if (showStats)
+        void drawModel(Model activeModel)
+        {
+           if (activeModel != models[ModelList.helicopter]) texture = null;
+            useTexture = false;
+
+            currentShader.CurrentTechnique = currentShader.Techniques[0];
+            foreach (EffectPass pass in currentShader.CurrentTechnique.Passes)
             {
-                _spriteBatch.Begin();
-                _spriteBatch.DrawString(font, "Camera Angle: " + cameraAngle.ToString("0.00") + "\u00B0", new Vector2(30, 20), Color.LemonChiffon);
-                //_spriteBatch.DrawString(font, "Light Angle: " + lightAngle.ToString("0.00") + "\u00B0", new Vector2(30, 50), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Shader: " + currentTechnique, new Vector2(30, 80), Color.LemonChiffon);
+                foreach (ModelMesh mesh in activeModel.Meshes)
+                {
+                    foreach (ModelMeshPart part in mesh.MeshParts)
+                    {
+                        currentShader.Parameters["World"].SetValue(mesh.ParentBone.Transform);
+                        currentShader.Parameters["View"].SetValue(view);
+                        currentShader.Parameters["Projection"].SetValue(projection);
 
-                _spriteBatch.DrawString(font, "Intensity (A,D,S):", new Vector2(30, 110), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "_____________", new Vector2(30, 115), Color.LemonChiffon);
-                //_spriteBatch.DrawString(font, "( " + ambientIntensity.ToString() + ", " + diffuseIntensity.ToString() + ", " + specularIntensity.ToString() + " )", new Vector2(30, 140), Color.LemonChiffon);
+                        Matrix worldInverseTranspose = Matrix.Transpose(Matrix.Invert(mesh.ParentBone.Transform));
 
-                _spriteBatch.DrawString(font, "RGB (R,G,B):", new Vector2(30, 170), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "__________", new Vector2(30, 175), Color.LemonChiffon);
-                //_spriteBatch.DrawString(font, "( " + diffuseColor.X.ToString() + ", " + diffuseColor.Y.ToString() + ", " + diffuseColor.Z.ToString() + " )", new Vector2(30, 200), Color.LemonChiffon);
+                        currentShader.Parameters["WorldInverseTranspose"].SetValue(worldInverseTranspose);
+                        currentShader.Parameters["CameraPosition"].SetValue(cameraPosition);
+                        currentShader.Parameters["environmentMap"].SetValue(currentSkybox.skyBoxTexture);
+                        currentShader.Parameters["decalMap"].SetValue(texture);
+                        currentShader.Parameters["Reflectivity"].SetValue(Reflectivity);
+                        currentShader.Parameters["etaRatio"].SetValue(etaRatio);
+                        currentShader.Parameters["fresnelPower"].SetValue(fresnelPower);
+                        currentShader.Parameters["fresnelScale"].SetValue(fresnelScale);
+                        currentShader.Parameters["fresnelBias"].SetValue(fresnelBias);
 
-                _spriteBatch.DrawString(font, "Distance: " + distance.ToString("0.00"), new Vector2(30, 260), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Camera Position (X,Y,Z):", new Vector2(30, 290), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "___________________", new Vector2(30, 295), Color.LemonChiffon);
-                //_spriteBatch.DrawString(font, "( " + cameraPosition.X.ToString("0.000") + ", " + cameraPosition.Y.ToString("0.000") + ", " + cameraPosition.Z.ToString("0.000") + " )", new Vector2(30, 320), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "( " + offset.X.ToString("0.000") + ", " + offset.Y.ToString("0.000") + ", " + offset.Z.ToString("0.000") + " )", new Vector2(30, 320), Color.LemonChiffon);
-                _spriteBatch.End();
+                        pass.Apply();
+                        GraphicsDevice.SetVertexBuffer(part.VertexBuffer);
+                        GraphicsDevice.Indices = part.IndexBuffer;
+
+                        GraphicsDevice.DrawIndexedPrimitives(
+                        PrimitiveType.TriangleList,
+                        part.VertexOffset,
+                        part.StartIndex,
+                        part.PrimitiveCount);
+
+                    }
+                }
             }
-
-            if (toggleHelpScreen)
-            {
-                _spriteBatch.Begin();
-                _spriteBatch.DrawString(font, "Controls:", new Vector2(550, 20), Color.Yellow);
-                _spriteBatch.DrawString(font, "Rotate Camera: Left Mouse Drag", new Vector2(550, 50), Color.White);
-                _spriteBatch.DrawString(font, "Zoom: Right Mouse Drag", new Vector2(550, 70), Color.White);
-                _spriteBatch.DrawString(font, "Pan: Middle Mouse Drag", new Vector2(550, 90), Color.White);
-                _spriteBatch.DrawString(font, "Rotate Light: Arrow Keys", new Vector2(550, 110), Color.White);
-                _spriteBatch.DrawString(font, "Reset Camera & Light: S", new Vector2(550, 130), Color.White);
-                _spriteBatch.DrawString(font, "Change Model: 1-6", new Vector2(550, 150), Color.White);
-                _spriteBatch.DrawString(font, "Change Shader: F1-F6", new Vector2(550, 170), Color.White);
-                _spriteBatch.DrawString(font, "Adjust Light: L, R, G, B", new Vector2(550, 190), Color.White);
-                _spriteBatch.DrawString(font, "Specular: +/- | Shininess: Ctrl + +/-", new Vector2(550, 210), Color.White);
-                _spriteBatch.End();
-            }
-
-            _spriteBatch.Begin();
-            _spriteBatch.DrawString(font, "Toggle Shader Info: H/h", new Vector2(30, 425), Color.White);
-            _spriteBatch.DrawString(font, "Toggle Help: ?", new Vector2(30, 400), Color.Yellow);
-            _spriteBatch.End();
-
-            base.Draw(gameTime);
         }
 
         float CalculateCameraAngle()
@@ -306,6 +442,11 @@ namespace Assignment02
             return MathHelper.ToDegrees((float)Math.Atan2(cameraPosition.Z, cameraPosition.X));
         }
 
+        float CalculateLightSurfaceAngle()
+        {
+            float lightSurfaceAngle = (float)Math.Atan2(lightPosition.X, lightPosition.Z);
+            return MathHelper.ToDegrees(lightSurfaceAngle); // Convert radians to degrees
+        }
 
     }
 }
