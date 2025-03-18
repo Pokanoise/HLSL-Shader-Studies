@@ -29,7 +29,7 @@ namespace Lab08
         float angle2 = 0;
         float angleL = 0;
         float angleL2 = 0;
-        float distance = 20;
+        float distance = 30;
         MouseState preMouse;
         Model model;
         Texture2D texture;
@@ -135,8 +135,8 @@ namespace Lab08
                         effect.Parameters["CameraPosition"].SetValue(cameraPosition);
 
                         effect.Parameters["LightViewMatrix"].SetValue(lightView);
-                        effect.Parameters["LightProjectionMatrix"].SetValue(projection);
-                        //effect.Parameters["AmbientColor"].SetValue(0.5f);
+                        effect.Parameters["LightProjectionMatrix"].SetValue(lightProjection);
+                        effect.Parameters["AmbientColor"].SetValue(0.5f);
                         effect.Parameters["ProjectiveTexture"].SetValue(texture);
 
                         pass.Apply();
@@ -152,7 +152,10 @@ namespace Lab08
                 }
             }
 
-
+            _spriteBatch.Begin();
+            _spriteBatch.DrawString(font, "angle:" + angle, Vector2.UnitX +
+            Vector2.UnitY * 12, Color.White);
+            _spriteBatch.End();
 
             base.Draw(gameTime);
         }
