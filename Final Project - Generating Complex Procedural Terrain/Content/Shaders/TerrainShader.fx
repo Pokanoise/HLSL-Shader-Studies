@@ -6,15 +6,16 @@ float4x4 WorldInverseTranspose;
 
 // CAMERA & LIGHTING
 float3 CameraPosition;
-float3 LightPosition;
+float3 LightDirection;
+float3 LightColor;
+float3 SpecularColor;
+float SpecularPower;
 
 float4 AmbientColor;
 float AmbientIntensity;
 float4 DiffuseColor;
 float DiffuseIntensity;
-float4 SpecularColor;
 float SpecularIntensity;
-float Shininess;
 
 // TEXTURES
 Texture2D TerrainTexture;
@@ -40,7 +41,7 @@ struct VertexShaderOutput
     float2 TexCoord : TEXCOORD2;
 };
 
-// DENSITY FUNCTION FOR TERRAIN
+// DENSITY FUNCTION FOR TERRAIN SHAPE (Worley Noise)
 float DensityFunction(float3 ws)
 {
     float density = -ws.y; // Ground level at y = 0
@@ -77,32 +78,31 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 // PIXEL SHADER FUNCTION
 float4 PixelShaderFunction(VertexShaderOutput input) : SV_Target
 {
-    //// Sample terrain texture
-    //float4 textureColor = TerrainTexture.Sample(TerrainSampler, input.TexCoord);
-    
-    //// Normalization of vectors
-    //float3 N = normalize(input.WorldNormal);
-    //float3 L = normalize(LightPosition - input.WorldPosition);
-    //float3 V = normalize(CameraPosition - input.WorldPosition);
-    //float3 R = reflect(-L, N);
+    // Normalize vectors
+    float3 N = normalize(input.WorldNormal);
+    float3 L = normalize(-LightDirection); // Flip for correct lighting
+    float3 V = normalize(CameraPosition - input.WorldPosition);
+    float3 R = reflect(-L, N);
 
-    //// Compute Ambient Light
-    //float4 ambient = AmbientColor * AmbientIntensity;
+    // Sample Worley noise for coral texture
+    float noiseFactor = noiseVol.Sample(TrilinearRepeat, input.WorldPosition * 0.1).x;
+    float3 coralColor = lerp(float3(0.8, 0.4, 0.2), float3(0.6, 0.3, 0.15), noiseFactor);
 
-    //// Compute Diffuse Light
-    //float diffuseFactor = max(dot(N, L), 0);
-    //float4 diffuse = DiffuseIntensity * DiffuseColor * diffuseFactor;
+    // Ambient Light
+    float4 ambient = AmbientColor * AmbientIntensity;
 
-    //// Compute Specular Light (Prevent negative pow() issue)
-    //float specularFactor = (dot(R, V) > 0) ? pow(dot(R, V), Shininess) : 0;
-    //float4 specular = SpecularIntensity * SpecularColor * specularFactor;
+    // Diffuse Light
+    float diffuseFactor = max(dot(N, L), 0);
+    float4 diffuse = diffuseFactor * float4(LightColor, 1.0f) * DiffuseIntensity;
 
-    //// Combine Lighting and Texture
-    //float4 finalColor = saturate((ambient + diffuse + specular) * textureColor);
+    // Specular Light
+    float specularFactor = pow(max(dot(R, V), 0), SpecularPower);
+    float4 specular = specularFactor * float4(SpecularColor, 1.0f) * SpecularIntensity;
 
-    //return finalColor;
-    
-    return float4(0, 1, 0, 1);
+    // Combine Lighting and Texture
+    float4 finalColor = float4((ambient.rgb + diffuse.rgb + specular.rgb) * coralColor, 1.0f);
+
+    return saturate(finalColor);
 }
 
 // SHADER TECHNIQUE

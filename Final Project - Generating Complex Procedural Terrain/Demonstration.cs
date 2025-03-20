@@ -1,7 +1,8 @@
 ﻿using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
-using CPI411.SimpleEngine; 
+using CPI411.SimpleEngine;
+using System;
 
 
 namespace Final_Project___Generating_Complex_Procedural_Terrain
@@ -11,20 +12,10 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
         private GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
 
-        // *** World Matrix *** \\
+        // *** Matrices *** \\
         Matrix world = Matrix.Identity;
-
-        // *** View Matrix *** \\
-        Matrix view = Matrix.CreateLookAt(
-                                            new Vector3(1, 0, 25),
-                                            new Vector3(),
-                                            new Vector3(0, 1, 0));
-
-        // *** Projection Matrix *** \\
-        Matrix projection = Matrix.CreatePerspectiveFieldOfView(
-                            MathHelper.ToRadians(90),
-                            1.33f,
-                            0.1f, 500);     // set far plane to 500
+        Matrix view = Matrix.CreateLookAt(new Vector3(1, 0, 25), new Vector3(), new Vector3(0, 1, 0));
+        Matrix projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(90), 1.33f, 0.1f, 500);
 
         Vector3 cameraPosition = new Vector3(1, 1, 1);
         Vector3 cameraTarget = new Vector3(0, 0, 0);
@@ -49,7 +40,11 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
 
         Vector3 ambient = new Vector3(0.1f, 0.1f, 0.1f);
         Vector3 diffuseColor = new Vector3(0.3f, 0.45f, 0.1f);
-        Vector3 lightPosition = new Vector3(1, 1, 1);
+        Vector3 lightDirection = new Vector3(-1, -1, -1); // Light pointing downward
+        Vector3 lightColor = new Vector3(1.0f, 0.9f, 0.8f); // Warm light color
+        Vector3 specularColor = new Vector3(1, 1, 1); // White specular highlights
+        float specularPower = 32f; // Shininess of the material
+
         float ambientIntensity = 0.5f;
         float diffuseIntensity = 1.0f;
         public Demonstration()
@@ -72,7 +67,7 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
-            rockBase = Content.Load<Model>("Plane(1)");
+            rockBase = Content.Load<Model>("Models/Sphere");
             effect = Content.Load<Effect>("Shaders/TerrainShader");
             oceanBG = new Skybox(skyboxTextures, Content, GraphicsDevice);
 
@@ -155,14 +150,14 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
 
                         effect.Parameters["WorldInverseTranspose"].SetValue(worldInverseTransposeMatrix);
                         effect.Parameters["CameraPosition"].SetValue(cameraPosition);
-                        effect.Parameters["LightPosition"].SetValue(lightPosition);
+                        effect.Parameters["LightDirection"].SetValue(lightDirection);
                         effect.Parameters["AmbientColor"].SetValue(ambient);
                         effect.Parameters["AmbientIntensity"].SetValue(ambientIntensity);
                         effect.Parameters["DiffuseColor"].SetValue(diffuseColor);   
                         effect.Parameters["DiffuseIntensity"].SetValue(diffuseIntensity);
-                        effect.Parameters["SpecularColor"].SetValue(new Vector4(1, 1, 1, 1));
+                        effect.Parameters["SpecularColor"].SetValue(specularColor);
                         effect.Parameters["SpecularIntensity"].SetValue(1.0f);
-                        effect.Parameters["Shininess"].SetValue(1f);
+                        //effect.Parameters["Shininess"].SetValue(1f);
                         //effect.Parameters["normalMap"].SetValue(currentTexture);
 
                         pass.Apply();
@@ -179,5 +174,7 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
 
             base.Draw(gameTime);
         }
+
+
     }
 }
