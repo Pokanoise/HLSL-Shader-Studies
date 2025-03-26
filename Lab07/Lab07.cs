@@ -153,7 +153,6 @@ namespace Lab07
         {
             GraphicsDevice.Clear(Color.CornflowerBlue);
 
-            // TODO: Add your drawing code here
             GraphicsDevice.BlendState = BlendState.Opaque;
             GraphicsDevice.DepthStencilState = new DepthStencilState();
             effect.CurrentTechnique = effect.Techniques[0];

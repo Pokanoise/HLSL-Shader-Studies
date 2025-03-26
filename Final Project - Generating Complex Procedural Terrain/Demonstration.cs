@@ -178,8 +178,6 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
 
             // Render multiple spheres in layers
             DrawSphere(baseWorld); // Base sphere,
-            DrawSphere(Matrix.CreateScale(0.5f) * Matrix.CreateTranslation(0, 0, 0) * baseWorld); // Larger sphere below
-            DrawSphere(Matrix.CreateScale(0.7f) * Matrix.CreateTranslation(0, 0.5f, 0) * baseWorld);  // Smaller sphere on top
             DrawSphere(Matrix.CreateScale(0.5f) * Matrix.CreateTranslation(0, 1f, 0) * baseWorld);  // Even smaller one above
             DrawSphere(Matrix.CreateScale(0.8f) * Matrix.CreateTranslation(0.5f, 0.5f, 0) * baseWorld); // Slight offset
 
