@@ -5,7 +5,7 @@ using CPI411.SimpleEngine;
 using System;
 
 
-namespace Final_Project___Generating_Complex_Procedural_Terrain
+namespace Cellular_Shading_for_Organic_Topology
 {
     public class Demonstration : Game
     {

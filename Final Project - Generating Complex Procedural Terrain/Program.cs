@@ -1,3 +1,3 @@
 ﻿
-using var game = new Final_Project___Generating_Complex_Procedural_Terrain.Demonstration();
+using var game = new Cellular_Shading_for_Organic_Topology.Demo();
 game.Run();
