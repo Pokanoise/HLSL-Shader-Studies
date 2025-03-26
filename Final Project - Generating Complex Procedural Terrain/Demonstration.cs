@@ -21,7 +21,7 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
         Vector3 cameraTarget = new Vector3(0, 0, 0);
 
         float angle, angle1, angle2, angleL, angleL2;
-        float distance = 50f;
+        float distance = 20f;
 
         MouseState PreviousMouseState;
 
@@ -68,7 +68,7 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
             rockBase = Content.Load<Model>("Models/Sphere");
-            effect = Content.Load<Effect>("Shaders/TerrainShader");
+            effect = Content.Load<Effect>("Shaders/CellularShading");
             oceanBG = new Skybox(skyboxTextures, Content, GraphicsDevice);
 
         }
@@ -113,7 +113,7 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
                 distance += (PreviousMouseState.Y - CurrentMouseState.Y) * zoomSpeed;
 
                 // Clamp the distance
-                distance = MathHelper.Clamp(distance, 1.0f, 50.0f);
+                distance = MathHelper.Clamp(distance, 3.0f, 50.0f);
             }
 
             PreviousMouseState = Mouse.GetState();
@@ -132,49 +132,58 @@ namespace Final_Project___Generating_Complex_Procedural_Terrain
             GraphicsDevice.RasterizerState = rasterizerState;
             oceanBG.Draw(view, projection, cameraPosition);
 
-            // TODO: Add your drawing code here
             effect.CurrentTechnique = effect.Techniques[0];
-            foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+
+            // Base world matrix for the layered structure
+            Matrix baseWorld = Matrix.CreateTranslation(0, 0, 0);
+
+            // Function to draw a sphere with a given transformation
+            void DrawSphere(Matrix transform)
             {
-                foreach (ModelMesh mesh in rockBase.Meshes)
+                foreach (EffectPass pass in effect.CurrentTechnique.Passes)
                 {
-                    foreach (ModelMeshPart part in mesh.MeshParts)
+                    foreach (ModelMesh mesh in rockBase.Meshes)
                     {
+                        foreach (ModelMeshPart part in mesh.MeshParts)
+                        {
+                            Matrix finalWorld = mesh.ParentBone.Transform * transform;
 
-                        effect.Parameters["World"].SetValue(mesh.ParentBone.Transform);
-                        effect.Parameters["View"].SetValue(view);
-                        effect.Parameters["Projection"].SetValue(projection);
+                            effect.Parameters["World"].SetValue(finalWorld);
+                            effect.Parameters["View"].SetValue(view);
+                            effect.Parameters["Projection"].SetValue(projection);
 
-                        Matrix worldInverseTransposeMatrix = Matrix.Transpose(
-                            Matrix.Invert(mesh.ParentBone.Transform));
+                            Matrix worldInverseTransposeMatrix = Matrix.Transpose(Matrix.Invert(finalWorld));
+                            effect.Parameters["WorldInverseTranspose"].SetValue(worldInverseTransposeMatrix);
+                            effect.Parameters["CameraPosition"].SetValue(cameraPosition);
+                            effect.Parameters["LightDirection"].SetValue(lightDirection);
+                            effect.Parameters["AmbientColor"].SetValue(ambient);
+                            effect.Parameters["AmbientIntensity"].SetValue(ambientIntensity);
+                            effect.Parameters["DiffuseColor"].SetValue(diffuseColor);
+                            effect.Parameters["DiffuseIntensity"].SetValue(diffuseIntensity);
+                            effect.Parameters["SpecularColor"].SetValue(specularColor);
+                            effect.Parameters["SpecularIntensity"].SetValue(1.0f);
 
-                        effect.Parameters["WorldInverseTranspose"].SetValue(worldInverseTransposeMatrix);
-                        effect.Parameters["CameraPosition"].SetValue(cameraPosition);
-                        effect.Parameters["LightDirection"].SetValue(lightDirection);
-                        effect.Parameters["AmbientColor"].SetValue(ambient);
-                        effect.Parameters["AmbientIntensity"].SetValue(ambientIntensity);
-                        effect.Parameters["DiffuseColor"].SetValue(diffuseColor);   
-                        effect.Parameters["DiffuseIntensity"].SetValue(diffuseIntensity);
-                        effect.Parameters["SpecularColor"].SetValue(specularColor);
-                        effect.Parameters["SpecularIntensity"].SetValue(1.0f);
-                        //effect.Parameters["Shininess"].SetValue(1f);
-                        //effect.Parameters["normalMap"].SetValue(currentTexture);
-
-                        pass.Apply();
-                        GraphicsDevice.SetVertexBuffer(part.VertexBuffer);
-                        GraphicsDevice.Indices = part.IndexBuffer;
-                        GraphicsDevice.DrawIndexedPrimitives(
-                        PrimitiveType.TriangleList,
-                        part.VertexOffset,
-                        part.StartIndex,
-                        part.PrimitiveCount);
+                            pass.Apply();
+                            GraphicsDevice.SetVertexBuffer(part.VertexBuffer);
+                            GraphicsDevice.Indices = part.IndexBuffer;
+                            GraphicsDevice.DrawIndexedPrimitives(
+                                PrimitiveType.TriangleList,
+                                part.VertexOffset,
+                                part.StartIndex,
+                                part.PrimitiveCount);
+                        }
                     }
                 }
             }
 
+            // Render multiple spheres in layers
+            DrawSphere(baseWorld); // Base sphere,
+            DrawSphere(Matrix.CreateScale(0.5f) * Matrix.CreateTranslation(0, 0, 0) * baseWorld); // Larger sphere below
+            DrawSphere(Matrix.CreateScale(0.7f) * Matrix.CreateTranslation(0, 0.5f, 0) * baseWorld);  // Smaller sphere on top
+            DrawSphere(Matrix.CreateScale(0.5f) * Matrix.CreateTranslation(0, 1f, 0) * baseWorld);  // Even smaller one above
+            DrawSphere(Matrix.CreateScale(0.8f) * Matrix.CreateTranslation(0.5f, 0.5f, 0) * baseWorld); // Slight offset
+
             base.Draw(gameTime);
         }
-
-
     }
 }
