@@ -25,6 +25,16 @@ namespace Cellular_Shading_for_Organic_Topology
 
         MouseState PreviousMouseState;
 
+        Skybox oceanBG;
+
+        string[] skyboxTextures =   {
+                                        "Skybox/nx", "Skybox/px",
+                                        "Skybox/ny", "Skybox/py",
+                                        "Skybox/nz", "Skybox/pz"
+                                    };
+
+        Model rockBase;
+
         public Demo()
         {
             _graphics = new GraphicsDeviceManager(this);
@@ -42,6 +52,9 @@ namespace Cellular_Shading_for_Organic_Topology
         protected override void LoadContent()
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
+            oceanBG = new Skybox(skyboxTextures, Content, GraphicsDevice);
+            rockBase = Content.Load<Model>("Models/Sphere");
+
 
         }
 
@@ -90,6 +103,13 @@ namespace Cellular_Shading_for_Organic_Topology
             GraphicsDevice.BlendState = BlendState.Opaque;
             GraphicsDevice.DepthStencilState = new DepthStencilState();
             GraphicsDevice.Clear(Color.CornflowerBlue);
+
+            RasterizerState rasterizerState = new RasterizerState();
+            rasterizerState.CullMode = CullMode.None;
+            GraphicsDevice.RasterizerState = rasterizerState;
+
+            oceanBG.Draw(view, projection, cameraPosition);
+
 
             base.Draw(gameTime);
         }

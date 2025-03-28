@@ -21,7 +21,7 @@ namespace Cellular_Shading_for_Organic_Topology
         Vector3 cameraTarget = new Vector3(0, 0, 0);
 
         float angle, angle1, angle2, angleL, angleL2;
-        float distance = 20f;
+        float distance = 10f;
 
         MouseState PreviousMouseState;
 
@@ -38,12 +38,62 @@ namespace Cellular_Shading_for_Organic_Topology
         // Coral Base
         Model rockBase;
 
+        Random random = new Random();
+        private const int rowCount = 5;
+        private const int colCount = 10;
+        private const int depthCount = 5; // Add a depth dimension
+        private Vector3[,,] spherePositions = new Vector3[rowCount, colCount, depthCount]; // 3D array
+
+        private void InitializeSpherePositions()
+        {
+            float clusterRadius = 0.8f; // Controls the size of the cluster
+
+            // Populate the 3D array with positions for each sphere
+            for (int row = 0; row < rowCount; row++) // 5 rows
+            {
+                for (int col = 0; col < colCount; col++) // 10 columns
+                {
+                    for (int depth = 0; depth < depthCount; depth++) // 5 depths (layers)
+                    {
+                        // Apply a random displacement to create a clustered effect
+                        float x = (float)(random.NextDouble() * random.Next() - 1) * clusterRadius;
+                        float y = (float)(random.NextDouble() * random.Next() - 1) * clusterRadius;
+                        float z = (float)(random.NextDouble() * random.Next() - 1) * clusterRadius;
+
+                        // Make sure the cluster is contained within the desired radius
+                        float length = (float)Math.Sqrt(x * x + y * y + z * z);
+                        if (length > clusterRadius)
+                        {
+                            // Normalize the position to stay inside the cluster
+                            float factor = clusterRadius / length;
+                            x *= factor;
+                            y *= factor;
+                            z *= factor;
+                        }
+
+                        // Apply random variations for more natural look
+                        x += (float)(random.NextDouble());
+                        y += (float)(random.NextDouble());
+                        z += (float)(random.NextDouble());
+
+                        spherePositions[row, col, depth] = new Vector3(x, y, z);
+                    }
+                }
+            }
+        }
+
+
+
+
+
         Vector3 ambient = new Vector3(0.1f, 0.1f, 0.1f);
         Vector3 diffuseColor = new Vector3(0.3f, 0.45f, 0.1f);
         Vector3 lightDirection = new Vector3(-1, -1, -1); // Light pointing downward
         Vector3 lightColor = new Vector3(1.0f, 0.9f, 0.8f); // Warm light color
         Vector3 specularColor = new Vector3(1, 1, 1); // White specular highlights
         float specularPower = 32f; // Shininess of the material
+
+        bool drewSurface = false;
 
         float ambientIntensity = 0.5f;
         float diffuseIntensity = 1.0f;
@@ -53,13 +103,14 @@ namespace Cellular_Shading_for_Organic_Topology
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
             _graphics.GraphicsProfile = GraphicsProfile.HiDef;
+            _graphics.PreferredBackBufferWidth = 1920;
+            _graphics.PreferredBackBufferHeight = 1080;
 
         }
 
         protected override void Initialize()
         {
-            // TODO: Add your initialization logic here
-
+            InitializeSpherePositions();
             base.Initialize();
         }
 
@@ -130,58 +181,67 @@ namespace Cellular_Shading_for_Organic_Topology
             RasterizerState rasterizerState = new RasterizerState();
             rasterizerState.CullMode = CullMode.None;
             GraphicsDevice.RasterizerState = rasterizerState;
+
             oceanBG.Draw(view, projection, cameraPosition);
 
+            // Set the active shader technique
             effect.CurrentTechnique = effect.Techniques[0];
 
-            // Base world matrix for the layered structure
-            Matrix baseWorld = Matrix.CreateTranslation(0, 0, 0);
-
-            // Function to draw a sphere with a given transformation
-            void DrawSphere(Matrix transform)
+            // Iterate over the 2D array of positions and draw spheres
+            for (int row = 0; row < 5; row++)
             {
-                foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+                for (int col = 0; col < 10; col++)
                 {
-                    foreach (ModelMesh mesh in rockBase.Meshes)
+                    for (int depthCount = 0; depthCount < 5; depthCount++)
                     {
-                        foreach (ModelMeshPart part in mesh.MeshParts)
-                        {
-                            Matrix finalWorld = mesh.ParentBone.Transform * transform;
-
-                            effect.Parameters["World"].SetValue(finalWorld);
-                            effect.Parameters["View"].SetValue(view);
-                            effect.Parameters["Projection"].SetValue(projection);
-
-                            Matrix worldInverseTransposeMatrix = Matrix.Transpose(Matrix.Invert(finalWorld));
-                            effect.Parameters["WorldInverseTranspose"].SetValue(worldInverseTransposeMatrix);
-                            effect.Parameters["CameraPosition"].SetValue(cameraPosition);
-                            effect.Parameters["LightDirection"].SetValue(lightDirection);
-                            effect.Parameters["AmbientColor"].SetValue(ambient);
-                            effect.Parameters["AmbientIntensity"].SetValue(ambientIntensity);
-                            effect.Parameters["DiffuseColor"].SetValue(diffuseColor);
-                            effect.Parameters["DiffuseIntensity"].SetValue(diffuseIntensity);
-                            effect.Parameters["SpecularColor"].SetValue(specularColor);
-                            effect.Parameters["SpecularIntensity"].SetValue(1.0f);
-
-                            pass.Apply();
-                            GraphicsDevice.SetVertexBuffer(part.VertexBuffer);
-                            GraphicsDevice.Indices = part.IndexBuffer;
-                            GraphicsDevice.DrawIndexedPrimitives(
-                                PrimitiveType.TriangleList,
-                                part.VertexOffset,
-                                part.StartIndex,
-                                part.PrimitiveCount);
-                        }
+                        // Draw each sphere at its position in the array
+                        DrawSphere(Matrix.CreateScale(0.5f) * Matrix.CreateTranslation(spherePositions[row, col, depthCount]));
                     }
                 }
             }
 
-            // Render multiple spheres in layers
-            DrawSphere(baseWorld); // Base sphere,
-            DrawSphere(Matrix.CreateScale(0.5f) * Matrix.CreateTranslation(0, 1f, 0) * baseWorld);  // Even smaller one above
-            DrawSphere(Matrix.CreateScale(0.8f) * Matrix.CreateTranslation(0.5f, 0.5f, 0) * baseWorld); // Slight offset
-
             base.Draw(gameTime);
         }
+
+        private void DrawSphere(Matrix transform)
+        {
+            foreach (EffectPass pass in effect.CurrentTechnique.Passes)
+            {
+                foreach (ModelMesh mesh in rockBase.Meshes)
+                {
+                    foreach (ModelMeshPart part in mesh.MeshParts)
+                    {
+                        Matrix finalWorld = mesh.ParentBone.Transform * transform;
+
+                        // Apply shader parameters
+                        effect.Parameters["World"].SetValue(finalWorld);
+                        effect.Parameters["View"].SetValue(view);
+                        effect.Parameters["Projection"].SetValue(projection);
+
+                        Matrix worldInverseTransposeMatrix = Matrix.Transpose(Matrix.Invert(finalWorld));
+                        effect.Parameters["WorldInverseTranspose"].SetValue(worldInverseTransposeMatrix);
+                        effect.Parameters["CameraPosition"].SetValue(cameraPosition);
+                        effect.Parameters["LightDirection"].SetValue(lightDirection);
+                        effect.Parameters["AmbientColor"].SetValue(ambient);
+                        effect.Parameters["AmbientIntensity"].SetValue(ambientIntensity);
+                        effect.Parameters["DiffuseColor"].SetValue(diffuseColor);
+                        effect.Parameters["DiffuseIntensity"].SetValue(diffuseIntensity);
+                        effect.Parameters["SpecularColor"].SetValue(specularColor);
+                        effect.Parameters["SpecularIntensity"].SetValue(1.0f);
+
+                        pass.Apply();
+                        GraphicsDevice.SetVertexBuffer(part.VertexBuffer);
+                        GraphicsDevice.Indices = part.IndexBuffer;
+                        GraphicsDevice.DrawIndexedPrimitives(
+                            PrimitiveType.TriangleList,
+                            part.VertexOffset,
+                            part.StartIndex,
+                            part.PrimitiveCount);
+                    }
+                }
+            }
+
+        }
+
     }
 }

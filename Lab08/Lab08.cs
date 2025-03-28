@@ -2,6 +2,7 @@
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 
+
 namespace Lab08
 {
     public class Lab08 : Game
@@ -33,7 +34,6 @@ namespace Lab08
         MouseState preMouse;
         Model model;
         Texture2D texture;
-
 
         public Lab08()
         {
