@@ -16,6 +16,7 @@ sampler tsampler1 = sampler_state
 	AddressU = Wrap;
 	AddressV = Wrap;
 };
+
 samplerCUBE SkyBoxSampler = sampler_state
 {
     texture = <environmentMap>;

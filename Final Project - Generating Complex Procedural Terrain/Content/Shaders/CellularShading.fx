@@ -7,19 +7,17 @@ float3 CameraPosition;
 float3 LightDirection;
 float3 LightColor;
 float3 SpecularColor;
-float SpecularPower;
 
 float4 AmbientColor;
 float AmbientIntensity;
 float4 DiffuseColor;
-float DiffuseIntensity;
-float SpecularIntensity;
+
+float NoiseDensity = 3.0;
 
 struct VertexShaderInput
 {
     float4 Position : POSITION;
-    float3 Normal : NORMAL;
-    float2 UV : TEXCOORD0;
+    float4 Normal : NORMAL0;
 };
 
 struct VertexShaderOutput
@@ -27,41 +25,39 @@ struct VertexShaderOutput
     float4 Position : SV_POSITION;
     float3 WorldPos : TEXCOORD0;
     float3 Normal : TEXCOORD1;
+    float2 TexCoord : TEXCOORD2;
 };
 
-// Helper function to generate a hash for 2D coordinates
-float2 hash2(float2 p)
+float3 hash3(float3 p)
 {
-    p = float2(dot(p, float2(127.1, 311.7)), dot(p, float2(269.5, 183.3)));
-    return frac(sin(p) * 43758.5453);
+    p = frac(p * 0.3183099 + float3(0.1, 0.2, 0.3));
+    p *= 17.0;
+    return frac(p.x * p.y * p.z * (p + float3(0.1, 0.2, 0.3)));
 }
 
-float WorleyNoise(float3 worldPos, float density)
+float WorleyNoise(float3 pos, float density)
 {
-    float2 uv = worldPos.xy * density;
-    float2 cell = floor(uv);
-    float2 inCell = frac(uv);
-    
-    float minDist = 2.0;
+    float3 uv = pos * density;
+    float3 cell = floor(uv);
+    float3 inCell = frac(uv);
+
+    float minDist = 10.0;
 
     for (int x = -1; x <= 1; x++)
-    {
         for (int y = -1; y <= 1; y++)
-        {
-            float2 shift = float2(x, y);
-            float2 seed = hash2(cell + shift);
-
-            float2 diff = seed + shift - inCell;
-            float dist = dot(diff, diff);
-            
-            minDist = min(minDist, dist);
-        }
-    }
+            for (int z = -1; z <= 1; z++)
+            {
+                float3 offset = float3(x, y, z);
+                float3 seed = hash3(cell + offset);
+                float3 diff = offset + seed - inCell;
+                float dist = dot(diff, diff);
+                minDist = min(minDist, dist);
+            }
 
     return sqrt(minDist);
 }
 
-float FractalWorley(float3 worldPos, float baseDensity, int octaves)
+float FractalWorley(float3 pos, float baseDensity, int octaves)
 {
     float total = 0.0;
     float amplitude = 1.0;
@@ -70,61 +66,70 @@ float FractalWorley(float3 worldPos, float baseDensity, int octaves)
 
     for (int i = 0; i < octaves; i++)
     {
-        float noise = WorleyNoise(worldPos * frequency, baseDensity);
+        float noise = WorleyNoise(pos * frequency, baseDensity);
         total += noise * amplitude;
-        
         sumWeights += amplitude;
-        amplitude *= 0.5; // Reduce influence
-        frequency *= 2.0; // Increase detail
+
+        amplitude *= 0.5;
+        frequency *= 2.0;
     }
 
-    return total / sumWeights; // Normalize
+    return total / sumWeights;
 }
 
 VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 {
     VertexShaderOutput output;
     float4 worldPosition = mul(input.Position, World);
-    output.WorldPos = worldPosition.xyz;
-    
-    float3 worldNormal = normalize(mul(input.Normal, (float3x3) World));
+    float3 worldNormal = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
 
-    float density = 5.5;
-    int octaves = 10; // Add more variation
+    float density = 1.5;
+    int octaves = 5;
     float noise = FractalWorley(worldPosition.xyz, density, octaves);
 
     float displacementStrength = 0.3;
-    worldPosition.xyz += worldNormal * (noise - 0.5) * displacementStrength;
+    worldPosition.xyz += worldNormal * pow(noise, 1.5) * displacementStrength;
 
     float4x4 WorldViewProjection = mul(mul(World, View), Projection);
     output.Position = mul(worldPosition, WorldViewProjection);
+    output.WorldPos = worldPosition.xyz;
     output.Normal = worldNormal;
 
     return output;
 }
 
+//float4 PixelShaderFunction(VertexShaderOutput input) : SV_TARGET
+//{
+//    float density = 3.0;
+//    int octaves = 4;
+//    float noise = FractalWorley(input.WorldPos, density, octaves);
+
+//    float3 coralColor1 = float3(209.0 / 255.0, 182.0 / 255.0, 142.0 / 255.0);
+//    float3 coralColor2 = float3(100 / 255, 149 / 255, 237 / 255.0);
+//    float3 coralColor3 = float3(255.0 / 255.0, 105.0 / 255.0, 180.0 / 255.0); // Pinkish
+//    float3 coralColor4 = float3(255.0 / 255.0, 140.0 / 255.0, 0.0); // Orange
+
+//    float3 blendA = lerp(coralColor1, coralColor2, noise);
+//    float3 blendB = lerp(coralColor3, coralColor4, noise);
+//    float3 coralColor = lerp(blendA, blendB, noise);
+
+//    float3 lightDir = normalize(LightDirection - input.WorldPos);
+//    float diffuse = max(dot(input.Normal, lightDir), 0.0);
+//    float3 finalColor = coralColor * (0.5 + 0.5 * diffuse);
+
+//    return float4(finalColor, 1.0);
+//}
+
 float4 PixelShaderFunction(VertexShaderOutput input) : SV_TARGET
 {
-    float density = 3.0;
+    float density = 1.5;
     int octaves = 4;
     float noise = FractalWorley(input.WorldPos, density, octaves);
 
-    float3 coralColor1 = float3(209.0 / 255.0, 182.0 / 255.0, 142.0 / 255.0);
-    float3 coralColor2 = float3(100 / 255, 149 / 255, 237 / 255.0);
-    float3 coralColor3 = float3(255.0 / 255.0, 105.0 / 255.0, 180.0 / 255.0); // Pinkish color
-    float3 coralColor4 = float3(255.0 / 255.0, 140.0 / 255.0, 0.0); // Orange color
-
-    // Blend between 4 colors
-    float3 coralColor = lerp(   lerp(coralColor1, coralColor2, noise),
-                                lerp(coralColor3, coralColor4, noise),
-                                noise);
-    
-    // Add some light-based color variation
-    float3 lightDir = normalize(LightDirection - input.WorldPos);
-    float diffuse = max(dot(input.Normal, lightDir), 0.0);
-    float3 finalColor = coralColor * (0.5 + 0.5 * diffuse);
-    return float4(finalColor, 1.0);
+    // Just grayscale output to visualize the Worley pattern
+    return float4(noise, noise, noise, 1.0);
 }
+
 
 technique CellularShading
 {
@@ -134,3 +139,13 @@ technique CellularShading
         PixelShader = compile ps_4_0 PixelShaderFunction();
     }
 }
+
+technique Voronoi
+{
+    pass P0
+    {
+        VertexShader = compile vs_4_0 VertexShaderFunction();
+        PixelShader = compile ps_4_0 PixelShaderFunction();
+    }
+}
+

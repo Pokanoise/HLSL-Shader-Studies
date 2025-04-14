@@ -2,34 +2,46 @@
 float4x4 View;
 float4x4 Projection;
 float4x4 WorldInverseTranspose;
+
 float3 CameraPosition;
 float3 LightPosition;
-float4 AmbientColor;
+
+// Light Uniforms
+float AmbientColor;
 float AmbientIntensity;
+
 float4 DiffuseColor;
 float DiffuseIntensity;
+
 float4 SpecularColor;
 float SpecularIntensity;
 float Shininess;
+
+// Bump Mapping Uniforms
+float height = 1.0f;
+float2 UVScale = float2(1.0f, 1.0f);
+
 texture normalMap;
 
 sampler tsampler1 = sampler_state
 {
     texture = <normalMap>;
-    magfilter = LINEAR;
+    magfilter = LINEAR; // None, POINT, LINEAR, Anisotropic
     minfilter = LINEAR;
     mipfilter = LINEAR;
-    AddressU = Wrap;
+    AddressU = Wrap; // Clamp, Mirror, MirrorOnce, Wrap, Border
     AddressV = Wrap;
 };
 
+bool useSelfShadowing = false;
+
 struct VertexShaderInput
 {
-    float4 Position: POSITION0;
-    float2 TexCoord: TEXCOORD0;
-    float4 Normal: NORMAL0;
-    float4 Binormal: BINORMAL0;
+    float4 Position : POSITION0;
+    float4 Normal : NORMAL0;
     float4 Tangent : TANGENT0;
+    float4 Binormal : BINORMAL0;
+    float2 TexCoord : TEXCOORD0;
 };
 
 struct VertexShaderOutput
@@ -39,70 +51,79 @@ struct VertexShaderOutput
     float3 Tangent : TEXCOORD1;
     float3 Binormal : TEXCOORD2;
     float2 TexCoord : TEXCOORD3;
-    float3 WorldPosition : TEXCOORD4;
+    float3 Position3D : TEXCOORD4;
 };
 
 VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 {
     VertexShaderOutput output;
+
     float4 worldPosition = mul(input.Position, World);
     float4 viewPosition = mul(worldPosition, View);
-    
     output.Position = mul(viewPosition, Projection);
-    output.WorldPosition = worldPosition.xyz;
-    output.TexCoord = input.TexCoord;
-    
-    float3 N = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
-    float3 T = normalize(mul(input.Tangent, WorldInverseTranspose).xyz);
-    float3 B = normalize(mul(input.Binormal, WorldInverseTranspose).xyz);
-    
-    output.Normal = N;
-    output.Tangent = T;
-    output.Binormal = B;
+
+	// TODO: add your vertex shader code here.
+	/* // to transform from object space to tangent space
+	float3x3 objectToTangentSpace;
+	objectToTangentSpace[0] = input.Tangent;
+	objectToTangentSpace[1] = input.Binormal;
+	objectToTangentSpace[2] = input.Normal;
+	 [ Tx, Ty, Tz ] [ Objx ] = [ Tanx ]
+	 [ Bx, By, Bz ] [ Objy ] = [ Tany ]
+	 [ Nx, Ny, Nz ] [ Objz ] = [ Tanz ]
+
+	output.Normal = mul(objectToTangentSpace, input.Normal); // object -> tangent?
+	output.Tangent = mul(objectToTangentSpace, input.Tangent);
+	output.Binormal = mul(objectToTangentSpace, input.Binormal);
+	*/
+
+	// World Space looks better IMO
+    output.Normal = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
+    output.Tangent = normalize(mul(input.Tangent, WorldInverseTranspose).xyz);
+    output.Binormal = normalize(mul(input.Binormal, WorldInverseTranspose).xyz);
+
+    output.Position3D = worldPosition.xyz;
+    output.TexCoord = input.TexCoord; //* UVScale;
     return output;
 }
 
 float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
 {
-    float3 normalTex = tex2D(tsampler1, input.TexCoord).xyz;
-
+    // Vectors: L = Light; V = View; N = Normal; T = Tangent; B = Binormal; H = Halfway between L and V
+    float3 L = normalize(LightPosition - input.Position3D);
+    float3 V = normalize(CameraPosition - input.Position3D);
     float3 N = normalize(input.Normal);
     float3 T = normalize(input.Tangent);
     float3 B = normalize(input.Binormal);
-    float3 L = normalize(LightPosition - input.WorldPosition);
-    float3 V = normalize(CameraPosition - input.WorldPosition);
-    float3 H = normalize(L + V);    
-    
-    float3 bumpNormal = normalize(N + normalTex.x * T + normalTex.y * B);
+    float3 H = normalize(L + V);
+
+    // Sample the normal map and transform from [0,1] to [-1,1]
+    float3 normalTex = tex2D(tsampler1, input.TexCoord).xyz;
+    normalTex = 2.0 * (normalTex - float3(0.5, 0.5, 0.5)); // Expanding to range [-1,1]
+
+    // Construct the TBN matrix (Tangent, Binormal, Normal) to transform normal map into world space
+    float3x3 TangentToWorld = float3x3(T, B, N);
+
+    // Transform normal map from tangent space to world space
+    float3 bumpNormal = normalize(mul(normalTex, TangentToWorld));
+
+    // Calculate Diffuse Term
     float4 diffuse = DiffuseColor * DiffuseIntensity * max(0, dot(bumpNormal, L));
-    float4 specular = SpecularColor * SpecularIntensity * pow(saturate (dot(bumpNormal, H)), Shininess);
+    diffuse.a = 1.0;
+
+    // Calculate Specular Term
+    float4 specular = SpecularColor * SpecularIntensity * pow(saturate(dot(H, bumpNormal)), Shininess);
+    specular.a = 1.0;
+
+    // Compute Final Color (Add diffuse and specular)
     float4 finalColor = diffuse + specular;
-    finalColor.a = 1;
+
     return finalColor;
-    
-    
-    //float4 normalMapColor = tex2D(tsampler1, input.TexCoord);
-    //float3 normalMapSample = normalMapColor.rgb * 2 - 1;
-    
-    //float3 Nmap = normalize(normalMapSample.x * T + normalMapSample.y * B + normalMapSample.z * N);
-   
-    //float3 R = reflect(-L, Nmap);
-    
-    //float4 ambient = AmbientColor * AmbientIntensity;
-    //float4 diffuse = DiffuseIntensity * DiffuseColor * max(0, dot(Nmap, L));
-    //float4 specular = pow(max(0, dot(V, R)), Shininess) * SpecularColor * SpecularIntensity;
-    
-    //return saturate(ambient + diffuse + specular);
-    
-   
-    
-    
-    //return tex2D(tsampler1, input.TexCoord);
 }
 
-technique BumpMap
+technique Technique1
 {
-    pass P0
+    pass Pass1
     {
         VertexShader = compile vs_4_0 VertexShaderFunction();
         PixelShader = compile ps_4_0 PixelShaderFunction();

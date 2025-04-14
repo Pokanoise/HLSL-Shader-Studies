@@ -2,7 +2,6 @@
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using CPI411.SimpleEngine;
-using System;
 
 
 namespace Cellular_Shading_for_Organic_Topology
@@ -15,25 +14,17 @@ namespace Cellular_Shading_for_Organic_Topology
         // *** Matrices *** \\
         Matrix world = Matrix.Identity;
         Matrix view = Matrix.CreateLookAt(new Vector3(1, 0, 25), new Vector3(), new Vector3(0, 1, 0));
-        Matrix projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(90), 1.33f, 0.1f, 500);
+        Matrix projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(90), 1.33f, 0.1f, 50000);
 
         Vector3 cameraPosition = new Vector3(1, 1, 1);
         Vector3 cameraTarget = new Vector3(0, 0, 0);
 
         float angle, angle2;
-        float distance = 20f;
+        float distance = 1000;
+        Vector3 offset;
+
 
         MouseState PreviousMouseState;
-
-        Skybox oceanBG;
-
-        string[] skyboxTextures =   {
-                                        "Skybox/nx", "Skybox/px",
-                                        "Skybox/ny", "Skybox/py",
-                                        "Skybox/nz", "Skybox/pz"
-                                    };
-
-        Model rockBase;
 
         public Demo()
         {
@@ -52,9 +43,6 @@ namespace Cellular_Shading_for_Organic_Topology
         protected override void LoadContent()
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
-            oceanBG = new Skybox(skyboxTextures, Content, GraphicsDevice);
-            rockBase = Content.Load<Model>("Models/Sphere");
-
 
         }
 
@@ -67,18 +55,13 @@ namespace Cellular_Shading_for_Organic_Topology
 
             // Camera transformations
             Vector3 cameraUp = Vector3.Transform(Vector3.Up, Matrix.CreateRotationX(angle2) * Matrix.CreateRotationY(angle));
-
-            Vector3 camera = Vector3.Transform(new Vector3(0, 0, distance), Matrix.CreateRotationX(angle2) * Matrix.CreateRotationY(angle));
+            Vector3 camera = Vector3.Transform(new Vector3(0, 0, distance) + offset, Matrix.CreateRotationX(angle2) * Matrix.CreateRotationY(angle));
+            view = Matrix.CreateLookAt(camera, Vector3.Transform(offset, Matrix.CreateRotationX(angle2) * Matrix.CreateRotationZ(angle)), cameraUp);
 
             cameraPosition = Vector3.Transform(new Vector3(0, 0, distance),
             Matrix.CreateRotationX(angle2) *
             Matrix.CreateRotationY(angle) *
             Matrix.CreateTranslation(cameraTarget));
-
-            view = Matrix.CreateLookAt(cameraPosition, cameraTarget,
-            Vector3.Transform(Vector3.UnitY,
-            Matrix.CreateRotationX(angle2) *
-            Matrix.CreateRotationY(angle)));
 
             if ((CurrentMouseState.LeftButton == ButtonState.Pressed) && PreviousMouseState.LeftButton == ButtonState.Pressed)
             {
@@ -93,6 +76,12 @@ namespace Cellular_Shading_for_Organic_Topology
                 distance = MathHelper.Clamp(distance, 3.0f, 50.0f);
             }
 
+            if ((Mouse.GetState().MiddleButton == ButtonState.Pressed) && PreviousMouseState.MiddleButton == ButtonState.Pressed)
+            {
+                offset.X += (PreviousMouseState.X - CurrentMouseState.X) * 0.01f;
+                offset.Y -= (PreviousMouseState.Y - CurrentMouseState.Y) * 0.01f;
+            }
+
             PreviousMouseState = Mouse.GetState();
 
             base.Update(gameTime);
@@ -100,15 +89,17 @@ namespace Cellular_Shading_for_Organic_Topology
 
         protected override void Draw(GameTime gameTime)
         {
+            GraphicsDevice.Clear(Color.CornflowerBlue);
             GraphicsDevice.BlendState = BlendState.Opaque;
             GraphicsDevice.DepthStencilState = new DepthStencilState();
-            GraphicsDevice.Clear(Color.CornflowerBlue);
+
+            RasterizerState originalRasterizerState = _graphics.GraphicsDevice.RasterizerState;
 
             RasterizerState rasterizerState = new RasterizerState();
             rasterizerState.CullMode = CullMode.None;
             GraphicsDevice.RasterizerState = rasterizerState;
 
-            oceanBG.Draw(view, projection, cameraPosition);
+            _graphics.GraphicsDevice.RasterizerState = originalRasterizerState;
 
 
             base.Draw(gameTime);

@@ -2,16 +2,23 @@
 float4x4 View;
 float4x4 Projection;
 float4x4 WorldInverseTranspose;
+
 float3 CameraPosition;
 float3 LightPosition;
+
 float4 AmbientColor;
-float AmbientIntensity;
 float4 DiffuseColor;
 float DiffuseIntensity;
 float4 SpecularColor;
 float SpecularIntensity;
+
 float Shininess;
 texture normalMap;
+texture environmentMap;
+float bumpHeight = 1.0f; // Parameter to control bump height
+float2 UVScale; // New parameter to control UV scale
+
+bool useMipMapping;
 
 sampler tsampler1 = sampler_state
 {
@@ -35,36 +42,38 @@ struct VertexShaderInput
 struct VertexShaderOutput
 {
     float4 Position : POSITION0;
-    float3 Normal : TEXCOORD0;
-    float3 Tangent : TEXCOORD1;
-    float3 Binormal : TEXCOORD2;
-    float2 TexCoord : TEXCOORD3;
+    float2 TexCoord : TEXCOORD0;
+    float3 Normal : TEXCOORD1;
+    float3 Tangent : TEXCOORD2;
+    float3 Binormal : TEXCOORD3;
     float3 WorldPosition : TEXCOORD4;
 };
 
 VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 {
     VertexShaderOutput output;
+
     float4 worldPosition = mul(input.Position, World);
     float4 viewPosition = mul(worldPosition, View);
-    
     output.Position = mul(viewPosition, Projection);
+    output.TexCoord = input.TexCoord * UVScale; // Apply UV scale
+
+    output.Normal = input.Normal.xyz;
+    output.Tangent = input.Tangent.xyz;
+    output.Binormal = input.Binormal.xyz;
+
     output.WorldPosition = worldPosition.xyz;
-    output.TexCoord = input.TexCoord;
-    
-    float3 N = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
-    float3 T = normalize(mul(input.Tangent, WorldInverseTranspose).xyz);
-    float3 B = normalize(mul(input.Binormal, WorldInverseTranspose).xyz);
-    
-    output.Normal = N;
-    output.Tangent = T;
-    output.Binormal = B;
+
     return output;
 }
 
 float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
 {
-    float3 normalTex = tex2D(tsampler1, input.TexCoord).xyz;
+    // Sample the normal map
+    float3 normalTex = tex2D(tsampler1, input.TexCoord).xyz * 2 - 1;
+
+    // Scale the normal map sample by the bump height
+    normalTex *= bumpHeight;
 
     float3 N = normalize(input.Normal);
     float3 T = normalize(input.Tangent);
@@ -72,35 +81,14 @@ float4 PixelShaderFunction(VertexShaderOutput input) : COLOR0
     float3 L = normalize(LightPosition - input.WorldPosition);
     float3 V = normalize(CameraPosition - input.WorldPosition);
     float3 H = normalize(L + V);
-    
+
     float3 bumpNormal = normalize(N + normalTex.x * T + normalTex.y * B);
-    float4 diffuse = DiffuseColor * DiffuseIntensity * max(0, dot(bumpNormal, L));
-    float4 specular = SpecularColor * SpecularIntensity * pow(saturate(dot(bumpNormal, H)), Shininess);
-    float4 finalColor = diffuse + specular;
-    finalColor.a = 1;
-    return finalColor;
     
-    
-    //float4 normalMapColor = tex2D(tsampler1, input.TexCoord);
-    //float3 normalMapSample = normalMapColor.rgb * 2 - 1;
-    
-    //float3 Nmap = normalize(normalMapSample.x * T + normalMapSample.y * B + normalMapSample.z * N);
-   
-    //float3 R = reflect(-L, Nmap);
-    
-    //float4 ambient = AmbientColor * AmbientIntensity;
-    //float4 diffuse = DiffuseIntensity * DiffuseColor * max(0, dot(Nmap, L));
-    //float4 specular = pow(max(0, dot(V, R)), Shininess) * SpecularColor * SpecularIntensity;
-    
-    //return saturate(ambient + diffuse + specular);
-    
-   
-    
-    
-    //return tex2D(tsampler1, input.TexCoord);
+    float3 worldNormal = normalize(mul(float4(bumpNormal, 0), WorldInverseTranspose).xyz);
+    return float4((worldNormal * 0.5 + 0.5), 1);
 }
 
-technique BumpMap
+technique VisualizeWorldSpaceNormals
 {
     pass P0
     {
@@ -108,3 +96,6 @@ technique BumpMap
         PixelShader = compile ps_4_0 PixelShaderFunction();
     }
 }
+
+
+
