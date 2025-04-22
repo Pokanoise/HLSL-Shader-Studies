@@ -3,16 +3,11 @@ float4x4 View;
 float4x4 Projection;
 float4x4 WorldInverseTranspose;
 
-float3 CameraPosition;
 float3 LightDirection;
-float3 LightColor;
-float3 SpecularColor;
 
-float4 AmbientColor;
-float AmbientIntensity;
-float4 DiffuseColor;
-
-float NoiseDensity = 3.0;
+// Variables to Pass to GPU
+float Density;
+int Octaves;
 
 struct VertexShaderInput
 {
@@ -83,18 +78,15 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
     float4 worldPosition = mul(input.Position, World);
     float3 worldNormal = normalize(mul(input.Normal, WorldInverseTranspose).xyz);
 
-    float density = 1.5;
-    int octaves = 5;
-    float noise = FractalWorley(worldPosition.xyz, density, octaves);
+    float noise = FractalWorley(worldPosition.xyz, Density, Octaves);
 
     float displacementStrength = 0.3;
-    worldPosition.xyz += worldNormal * pow(noise, 1.5) * displacementStrength;
+    worldPosition.xyz += worldNormal * pow(abs(noise), 1.5) * displacementStrength;
 
     float4x4 WorldViewProjection = mul(mul(World, View), Projection);
     output.Position = mul(worldPosition, WorldViewProjection);
     output.WorldPos = worldPosition.xyz;
     output.Normal = worldNormal;
-
     return output;
 }
 
@@ -122,9 +114,9 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 
 float4 PixelShaderFunction(VertexShaderOutput input) : SV_TARGET
 {
-    float density = 1.5;
-    int octaves = 4;
-    float noise = FractalWorley(input.WorldPos, density, octaves);
+    // Density Less than 1 looks good
+    // Density default value is 0.1f;
+    float noise = FractalWorley(input.WorldPos, Density, Octaves);
 
     // Just grayscale output to visualize the Worley pattern
     return float4(noise, noise, noise, 1.0);
