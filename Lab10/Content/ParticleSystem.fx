@@ -4,6 +4,8 @@ float4x4 Projection;
 float4x4 InverseCamera; //Inverse Camera Matrix
 texture2D Texture;
 
+bool UseTexture;
+
 struct VertexShaderInput
 {
     float4 Position : POSITION;
@@ -30,6 +32,16 @@ sampler ParticleSampler = sampler_state
     
 };
 
+sampler ParticleSamplerNoTexture = sampler_state
+{
+    MinFilter = LINEAR;
+    MagFilter = LINEAR;
+    MipFilter = LINEAR;
+    AddressU = clamp;
+    AddressV = clamp;
+    
+};
+
 VertexShaderOutput ParticleVertexShader(VertexShaderInput input)
 {
     VertexShaderOutput output;
@@ -44,9 +56,22 @@ VertexShaderOutput ParticleVertexShader(VertexShaderInput input)
 
 float4 ParticlePixelShader(VertexShaderOutput input) : COLOR
 {
-    float4 color = tex2D(ParticleSampler, input.TexCoord);
-    color *= input.Color;
-    return color;
+   float4 color = float4(1, 1, 1, 1); // Default color
+    
+    if (UseTexture)
+    {
+        color *= input.Color;
+        float4 color = tex2D(ParticleSampler, input.TexCoord);
+        return color;
+    }
+    
+    else
+    {
+        color = tex2D(ParticleSamplerNoTexture, input.TexCoord);
+        color = float4(1, 1, 1, 1);
+        return color;
+    }
+   
 }
 
 technique ParticleSystem

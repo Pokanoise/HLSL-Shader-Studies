@@ -5,6 +5,7 @@ using CPI411.SimpleEngine;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using SharpDX.MediaFoundation;
 
 
 
@@ -56,7 +57,11 @@ namespace Cellular_Shading_for_Organic_Topology
         float ambientIntensity = 0.5f;
         float diffuseIntensity = 1.0f;
         float noiseDensity = 0.1f;
+        float amplitude = 0.5f; 
         int octaves = 3;
+        bool invertAmplitude = false;
+
+        Vector3 coralColor = new Vector3(0.3f, 0.8f, 0.8f);
 
         Texture2D pixel;
         LSystem lSystem;
@@ -175,14 +180,23 @@ namespace Cellular_Shading_for_Organic_Topology
             if ((Keyboard.GetState().IsKeyDown(Keys.OemQuestion)) && PreviousKeyboardState.IsKeyUp(Keys.OemQuestion)) toggleHelpScreen = !toggleHelpScreen;
             if ((Keyboard.GetState().IsKeyDown(Keys.H)) && PreviousKeyboardState.IsKeyUp(Keys.H)) showStats = !showStats;
 
-            // Noise Density and Octives
+            // Noise Density, Amplitude, and Octives ...
             noiseDensity += (Keyboard.GetState().IsKeyDown(Keys.D) && !Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.01f : 0.0f;
             noiseDensity -= (Keyboard.GetState().IsKeyDown(Keys.D) && Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.01f : 0.0f;
-            noiseDensity = Math.Clamp(noiseDensity, 0.001f, 2.0f);
+            noiseDensity = Math.Clamp(noiseDensity, 0.0001f, 2.0f);
+
+            amplitude += (Keyboard.GetState().IsKeyDown(Keys.A) && !Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.1f : 0.0f;
+            amplitude -= (Keyboard.GetState().IsKeyDown(Keys.A) && Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.1f : 0.0f;
+            amplitude = Math.Clamp(amplitude, 0.01f, 100.0f);
 
             octaves += (Keyboard.GetState().IsKeyDown(Keys.OemPlus) && !PreviousKeyboardState.IsKeyDown(Keys.OemPlus)) ? 1 : 0;
             octaves -= (Keyboard.GetState().IsKeyDown(Keys.OemMinus) && !PreviousKeyboardState.IsKeyDown(Keys.OemMinus)) ? 1 : 0;
             octaves = Math.Clamp(octaves, 1, 10);
+
+            if (Keyboard.GetState().IsKeyDown(Keys.Tab) && PreviousKeyboardState.IsKeyUp(Keys.Tab))
+            {
+                invertAmplitude = !invertAmplitude;
+            }
 
             // Reset
             if (Keyboard.GetState().IsKeyDown(Keys.R) && PreviousKeyboardState.IsKeyUp(Keys.R))
@@ -193,7 +207,9 @@ namespace Cellular_Shading_for_Organic_Topology
                 offset = Vector3.Zero;
 
                 noiseDensity = 0.1f;
+                amplitude = 0.5f;
                 octaves = 3;
+                coralColor = new Vector3(0.3f, 0.8f, 0.8f);
             }
 
             cameraAngle = CalculateCameraAngle();
@@ -261,9 +277,10 @@ namespace Cellular_Shading_for_Organic_Topology
 
                             // Pass in the density, octaves, and color variables
                             effect.Parameters["Density"].SetValue(noiseDensity);
+                            effect.Parameters["Amplitude"].SetValue(amplitude);
                             effect.Parameters["Octaves"].SetValue(octaves);
-
-                            //effect.Parameters["AmbientColor"].SetValue(ambient);
+                            effect.Parameters["CoralColor"].SetValue(coralColor);
+                            effect.Parameters["InvertAmplitude"].SetValue(invertAmplitude);
 
                             pass.Apply();
                             GraphicsDevice.SetVertexBuffer(part.VertexBuffer);
@@ -295,7 +312,19 @@ namespace Cellular_Shading_for_Organic_Topology
 
                     else
                     {
-                        return "L-System Coral + Worley Noise";
+                        return "L-System + Worley Noise";
+                    }
+                }
+
+                String CheckAmplitudeType()
+                {
+                    if (invertAmplitude)
+                    {
+                        return "Inverted Amplitude";
+                    }
+                    else
+                    {
+                        return "Normal Amplitude";
                     }
                 }
 
@@ -307,6 +336,8 @@ namespace Cellular_Shading_for_Organic_Topology
                 _spriteBatch.DrawString(font, "Camera Distance: " + distance.ToString("0.00"), new Vector2(30, startY += spacing), Color.LemonChiffon);
                 _spriteBatch.DrawString(font, "Coral Technique: " + CoralTechnique(), new Vector2(30, startY += spacing), Color.LemonChiffon);
                 _spriteBatch.DrawString(font, "Noise Density: " + noiseDensity, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Amplitude: " + amplitude, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Invert Amplitude: " + CheckAmplitudeType(), new Vector2(30, startY += spacing), Color.LemonChiffon);
                 _spriteBatch.DrawString(font, "Noise Octives: " + octaves, new Vector2(30, startY += spacing), Color.LemonChiffon);
 
 

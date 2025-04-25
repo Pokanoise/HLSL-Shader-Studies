@@ -1,3 +1,3 @@
 ﻿
-using var game = new Lab12.Game1();
+using var game = new Lab12.Lab12();
 game.Run();

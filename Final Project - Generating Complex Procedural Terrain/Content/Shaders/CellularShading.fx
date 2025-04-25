@@ -7,7 +7,11 @@ float3 LightDirection;
 
 // Variables to Pass to GPU
 float Density;
+float Amplitude;
 int Octaves;
+
+float3 CoralColor;
+bool InvertAmplitude;
 
 struct VertexShaderInput
 {
@@ -80,13 +84,21 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 
     float noise = FractalWorley(worldPosition.xyz, Density, Octaves);
 
-    float displacementStrength = 0.3;
-    worldPosition.xyz += worldNormal * pow(abs(noise), 1.5) * displacementStrength;
+    if (!InvertAmplitude)
+    {
+        worldPosition.xyz += worldNormal * pow(abs(noise), 1.5) * Amplitude;
+    }
+    else
+    {
+        worldPosition.xyz -= worldNormal * pow(abs(noise), 1.5) * Amplitude;
+    }
+    
 
     float4x4 WorldViewProjection = mul(mul(World, View), Projection);
     output.Position = mul(worldPosition, WorldViewProjection);
     output.WorldPos = worldPosition.xyz;
     output.Normal = worldNormal;
+       
     return output;
 }
 
@@ -114,13 +126,17 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 
 float4 PixelShaderFunction(VertexShaderOutput input) : SV_TARGET
 {
-    // Density Less than 1 looks good
-    // Density default value is 0.1f;
     float noise = FractalWorley(input.WorldPos, Density, Octaves);
+    
+    float3 emissiveColor = float3(CoralColor.x, CoralColor.y, CoralColor.z); // pinkish glow
+    float3 baseColor = float3(noise, noise, noise);
+    
+    float3 glow = emissiveColor * pow(noise, 4.0) * 1;
+    float3 finalColor = baseColor + glow;
 
-    // Just grayscale output to visualize the Worley pattern
-    return float4(noise, noise, noise, 1.0);
+    return float4(finalColor, 1.0);
 }
+
 
 
 technique CellularShading
