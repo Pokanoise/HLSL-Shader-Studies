@@ -162,7 +162,6 @@ namespace Assignment03
                 }
             }
 
-            // Switch Shaders
 
             // Switch Shaders
             switch (currentMode)

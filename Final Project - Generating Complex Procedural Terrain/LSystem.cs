@@ -32,7 +32,7 @@ namespace Cellular_Shading_for_Organic_Topology
                     if (Rules.ContainsKey(c))
                         next.Append(Rules[c]);
                     else
-                        next.Append(c); // Keep unchanged
+                        next.Append(c);
                 }
                 Current = next.ToString();
             }

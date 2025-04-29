@@ -5,7 +5,11 @@ using CPI411.SimpleEngine;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
-using SharpDX.MediaFoundation;
+using System.Windows.Forms;
+
+using XNAButtonState = Microsoft.Xna.Framework.Input.ButtonState;
+using XNAKeys = Microsoft.Xna.Framework.Input.Keys;
+using MessageBox = System.Windows.Forms.MessageBox;
 
 
 
@@ -24,7 +28,7 @@ namespace Cellular_Shading_for_Organic_Topology
         Vector3 cameraPosition = new Vector3(1, 1, 1);
         Vector3 cameraTarget = new Vector3(0, 0, 0);
 
-        float angle, angle1, angle2, angleL, angleL2, cameraAngle;
+        float angle, angle2, cameraAngle;
         float distance = 1000;
         Vector3 offset;
 
@@ -44,18 +48,8 @@ namespace Cellular_Shading_for_Organic_Topology
                                     };
 
         // Coral Base
-        Model tableCoral, brainCoral, currentCoral, cylinder, lSystemCoral;
+        Model tableCoral, currentModel, cylinder, lSystemCoral, sphere, plane;
 
-
-        Vector3 ambient = new Vector3(0.1f, 0.1f, 0.1f);
-        Vector3 diffuseColor = new Vector3(0.3f, 0.45f, 0.1f);
-        Vector3 lightDirection = new Vector3(-1, -1, -1); // Light pointing downward
-        Vector3 lightColor = new Vector3(1.0f, 0.9f, 0.8f); // Warm light color
-        Vector3 specularColor = new Vector3(1, 1, 1); // White specular highlights
-        float specularPower = 32f; // Shininess of the material
-
-        float ambientIntensity = 0.5f;
-        float diffuseIntensity = 1.0f;
         float noiseDensity = 0.1f;
         float amplitude = 0.5f; 
         int octaves = 3;
@@ -63,20 +57,12 @@ namespace Cellular_Shading_for_Organic_Topology
 
         Vector3 coralColor = new Vector3(0.3f, 0.8f, 0.8f);
 
-        Texture2D pixel;
         LSystem lSystem;
-        int iterations = 3;
+        int iterations = 5;
+        bool needsRegenerateLSystem = false;
 
         bool showStats, toggleHelpScreen;
-        SpriteFont font; 
-
-        struct TurtleState
-        {
-            public Vector3 Position;
-            public Vector3 Forward;
-            public Vector3 Up;
-            public Matrix World;
-        }
+        SpriteFont font;
 
 
         public Demonstration()
@@ -102,10 +88,12 @@ namespace Cellular_Shading_for_Organic_Topology
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
 
+            plane      = Content.Load<Model>("Models/Plane(1)");
+            sphere     = Content.Load<Model>("Models/Sphere");
             tableCoral = Content.Load<Model>("Models/Table_Coral");
-            brainCoral = Content.Load<Model>("Models/BrainCoral");
-            cylinder = Content.Load<Model>("Models/cylinder");
-            currentCoral = tableCoral;
+            cylinder   = Content.Load<Model>("Models/cylinder");
+
+            currentModel = tableCoral;
             lSystemCoral = cylinder;
 
             effect = Content.Load<Effect>("Shaders/CellularShading");
@@ -131,7 +119,7 @@ namespace Cellular_Shading_for_Organic_Topology
 
         protected override void Update(GameTime gameTime)
         {
-            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed || Keyboard.GetState().IsKeyDown(Keys.Escape))
+            if (GamePad.GetState(PlayerIndex.One).Buttons.Back == XNAButtonState.Pressed || Keyboard.GetState().IsKeyDown(XNAKeys.Escape))
                 Exit();
 
             MouseState CurrentMouseState = Mouse.GetState();
@@ -145,72 +133,162 @@ namespace Cellular_Shading_for_Organic_Topology
             Matrix.CreateRotationY(angle) *
             Matrix.CreateTranslation(cameraTarget));
 
-
-            if ((CurrentMouseState.LeftButton == ButtonState.Pressed) && PreviousMouseState.LeftButton == ButtonState.Pressed)
+            if ((CurrentMouseState.LeftButton == XNAButtonState.Pressed) && PreviousMouseState.LeftButton == XNAButtonState.Pressed)
             {
                 angle += (PreviousMouseState.X - CurrentMouseState.X) / 100.0f;
                 angle2 += (PreviousMouseState.Y - CurrentMouseState.Y) / 100.0f;
             }
 
-            if ((CurrentMouseState.RightButton == ButtonState.Pressed) && (PreviousMouseState.RightButton == ButtonState.Pressed))
+            if ((CurrentMouseState.RightButton == XNAButtonState.Pressed) && (PreviousMouseState.RightButton == XNAButtonState.Pressed))
             {
                 float zoomSpeed = 0.5f; // Adjust zoom sensitivity
                 distance += (PreviousMouseState.Y - CurrentMouseState.Y) * zoomSpeed;
                 distance = MathHelper.Clamp(distance, 300.0f, 5000.0f);
             }
 
-            if ((Mouse.GetState().MiddleButton == ButtonState.Pressed) && PreviousMouseState.MiddleButton == ButtonState.Pressed)
+            if ((Mouse.GetState().MiddleButton == XNAButtonState.Pressed) && PreviousMouseState.MiddleButton == XNAButtonState.Pressed)
             {
                 offset.X += (PreviousMouseState.X - CurrentMouseState.X) * 0.01f;
                 offset.Y -= (PreviousMouseState.Y - CurrentMouseState.Y) * 0.01f;
             }
 
-            for (int i = 1; i < 3; i++)
-            {
-                if (Keyboard.GetState().IsKeyDown((Keys)Enum.Parse(typeof(Keys), $"D{i}")))
-                {
-                    currentCoral = i == 1 ? tableCoral : lSystemCoral;
-                }
-            }
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.D1)) currentModel = tableCoral;
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.D2)) currentModel = lSystemCoral;
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.D3)) currentModel = plane;
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.D4)) currentModel = sphere;
 
-            if (Keyboard.GetState().IsKeyDown((Keys.D1))) currentCoral = tableCoral;
-            if (Keyboard.GetState().IsKeyDown((Keys.D2))) currentCoral = lSystemCoral;
-
-
-            if ((Keyboard.GetState().IsKeyDown(Keys.OemQuestion)) && PreviousKeyboardState.IsKeyUp(Keys.OemQuestion)) toggleHelpScreen = !toggleHelpScreen;
-            if ((Keyboard.GetState().IsKeyDown(Keys.H)) && PreviousKeyboardState.IsKeyUp(Keys.H)) showStats = !showStats;
+            if ((Keyboard.GetState().IsKeyDown(XNAKeys.OemQuestion)) && PreviousKeyboardState.IsKeyUp(XNAKeys.OemQuestion)) toggleHelpScreen = !toggleHelpScreen;
+            if ((Keyboard.GetState().IsKeyDown(XNAKeys.H)) && PreviousKeyboardState.IsKeyUp(XNAKeys.H)) showStats = !showStats;
 
             // Noise Density, Amplitude, and Octives ...
-            noiseDensity += (Keyboard.GetState().IsKeyDown(Keys.D) && !Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.01f : 0.0f;
-            noiseDensity -= (Keyboard.GetState().IsKeyDown(Keys.D) && Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.01f : 0.0f;
+            noiseDensity += (Keyboard.GetState().IsKeyDown(XNAKeys.D) && !Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift)) ? 0.001f : 0.0f;
+            noiseDensity -= (Keyboard.GetState().IsKeyDown(XNAKeys.D) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift)) ? 0.001f : 0.0f;
+
+            // Faster Scale 10x faster
+            noiseDensity += (Keyboard.GetState().IsKeyDown(XNAKeys.D) && !Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftControl)) ? 0.01f : 0.0f;
+            noiseDensity -= (Keyboard.GetState().IsKeyDown(XNAKeys.D) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftControl)) ? 0.01f : 0.0f;
+
             noiseDensity = Math.Clamp(noiseDensity, 0.0001f, 2.0f);
 
-            amplitude += (Keyboard.GetState().IsKeyDown(Keys.A) && !Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.1f : 0.0f;
-            amplitude -= (Keyboard.GetState().IsKeyDown(Keys.A) && Keyboard.GetState().IsKeyDown(Keys.LeftShift)) ? 0.1f : 0.0f;
+            amplitude += (Keyboard.GetState().IsKeyDown(XNAKeys.A) && !Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift)) ? 0.1f : 0.0f;
+            amplitude -= (Keyboard.GetState().IsKeyDown(XNAKeys.A) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift)) ? 0.1f : 0.0f;
+
+            // Faster Scale 10x faster
+            amplitude += (Keyboard.GetState().IsKeyDown(XNAKeys.D) && !Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftControl)) ? 1f : 0.0f;
+            amplitude -= (Keyboard.GetState().IsKeyDown(XNAKeys.D) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift) && Keyboard.GetState().IsKeyDown(XNAKeys.LeftControl)) ? 1f : 0.0f;
+
             amplitude = Math.Clamp(amplitude, 0.01f, 100.0f);
 
-            octaves += (Keyboard.GetState().IsKeyDown(Keys.OemPlus) && !PreviousKeyboardState.IsKeyDown(Keys.OemPlus)) ? 1 : 0;
-            octaves -= (Keyboard.GetState().IsKeyDown(Keys.OemMinus) && !PreviousKeyboardState.IsKeyDown(Keys.OemMinus)) ? 1 : 0;
+            octaves += (Keyboard.GetState().IsKeyDown(XNAKeys.OemPlus) && !PreviousKeyboardState.IsKeyDown(XNAKeys.OemPlus)) ? 1 : 0;
+            octaves -= (Keyboard.GetState().IsKeyDown(XNAKeys.OemMinus) && !PreviousKeyboardState.IsKeyDown(XNAKeys.OemMinus)) ? 1 : 0;
             octaves = Math.Clamp(octaves, 1, 10);
 
-            if (Keyboard.GetState().IsKeyDown(Keys.Tab) && PreviousKeyboardState.IsKeyUp(Keys.Tab))
+            // L-System iterations
+            if (currentModel == lSystemCoral)
+            {
+                iterations += (Keyboard.GetState().IsKeyDown(XNAKeys.Up) && !PreviousKeyboardState.IsKeyDown(XNAKeys.Up)) ? 1 : 0;
+                iterations -= (Keyboard.GetState().IsKeyDown(XNAKeys.Down) && !PreviousKeyboardState.IsKeyDown(XNAKeys.Down)) ? 1 : 0;
+                iterations = Math.Clamp(iterations, 1, 7);
+                needsRegenerateLSystem = true;
+            }
+
+            if (needsRegenerateLSystem)
+            {
+                lSystem.Generate(iterations);
+                needsRegenerateLSystem = false;
+            }
+
+
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.Tab) && PreviousKeyboardState.IsKeyUp(XNAKeys.Tab))
             {
                 invertAmplitude = !invertAmplitude;
             }
 
+
+            float adjustment = Keyboard.GetState().IsKeyDown(XNAKeys.LeftShift) ? -0.01f : 0.01f;
+
+            // Adjust light color components
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.R))
+                coralColor.X = MathHelper.Clamp(coralColor.X + adjustment, 0f, 1f);
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.G))
+                coralColor.Y = MathHelper.Clamp(coralColor.Y + adjustment, 0f, 1f);
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.B))
+                coralColor.Z = MathHelper.Clamp(coralColor.Z + adjustment, 0f, 1f);
+
             // Reset
-            if (Keyboard.GetState().IsKeyDown(Keys.R) && PreviousKeyboardState.IsKeyUp(Keys.R))
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.S) && PreviousKeyboardState.IsKeyUp(XNAKeys.S))
             {
-                angle = angle2 = angleL = angleL2 = 0;
+                angle = angle2  = 0;
                 distance = 1000;
                 cameraTarget = Vector3.Zero;
                 offset = Vector3.Zero;
 
                 noiseDensity = 0.1f;
                 amplitude = 0.5f;
+                invertAmplitude = false;
                 octaves = 3;
                 coralColor = new Vector3(0.3f, 0.8f, 0.8f);
             }
+
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.C) && PreviousKeyboardState.IsKeyUp(XNAKeys.C))
+            {               
+                string input = Microsoft.VisualBasic.Interaction.InputBox(
+                    "Examples you can try:\n\n" +
+                    " 1. Staghorn Coral  :  F[+F]F[-F]F\n" +
+                    " 2. Brain Coral         :  F[+F]F[-F]F[-F]F[+F]\n" +
+                    " 3. Elkhorn Coral     :  F[+F]F[-F][F]\n" +
+                    " 4. Fan Coral            :  F[+F]F[-F]F[+F]F[-F]",
+                    "Custom L-System Rule",
+                    "F[+F]F[-F]F");
+
+
+                if (!string.IsNullOrWhiteSpace(input))
+                {
+                    // Add the custom rule to the L-system
+                    lSystem = new LSystem("F");
+                    lSystem.AddRule('F', input);
+                    lSystem.Generate(iterations);
+
+                    MessageBox.Show("Custom L-System rule applied!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+
+
+            // Write L-System to a text file
+            if (Keyboard.GetState().IsKeyDown(XNAKeys.L) && PreviousKeyboardState.IsKeyUp(XNAKeys.L))
+            {
+                string lSystemRules = lSystem.GetResult();
+                string filePath = "LSystemRules.txt";
+
+                System.IO.File.WriteAllText(filePath, lSystemRules);
+
+                try
+                {
+                    // Windows
+                    if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
+                    {
+                        Process.Start(new ProcessStartInfo("notepad.exe", filePath) { UseShellExecute = true });
+                    }
+
+                    // MacOS
+                    else if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX))
+                    {
+                        Process.Start("open", filePath);
+                    }
+
+                    // Linux
+                    else if (System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Linux))
+                    {
+                        Process.Start("xdg-open", filePath); 
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("Could not open the file: " + ex.Message);
+                }
+            }
+
+
 
             cameraAngle = CalculateCameraAngle();
             CalculateCameraAngle();
@@ -228,7 +306,6 @@ namespace Cellular_Shading_for_Organic_Topology
             GraphicsDevice.DepthStencilState = new DepthStencilState();
 
             RasterizerState originalRasterizerState = _graphics.GraphicsDevice.RasterizerState;
-
             RasterizerState rasterizerState = new RasterizerState();
             rasterizerState.CullMode = CullMode.None;
             GraphicsDevice.RasterizerState = rasterizerState;
@@ -239,33 +316,50 @@ namespace Cellular_Shading_for_Organic_Topology
             _graphics.GraphicsDevice.RasterizerState = originalRasterizerState;
 
 
-            // Scale the world matrix
-            Matrix world = Matrix.CreateScale(0.1f)
-                         * Matrix.CreateRotationY(MathHelper.ToRadians(180))
-                         * Matrix.CreateRotationZ(MathHelper.ToRadians(90));
+            Matrix world = Matrix.Identity;
+            float scaleFactor = 1f;
 
-            float scaleFactor = 0.7f;
-            Matrix scalingMatrix = Matrix.CreateScale(scaleFactor, scaleFactor, scaleFactor);
-
-            // Set the active shader technique
-            effect.CurrentTechnique = effect.Techniques[0];
-
-            if (currentCoral == lSystemCoral)
+            if (currentModel == tableCoral)
             {
+                world = Matrix.CreateScale(0.1f)
+                      * Matrix.CreateRotationY(MathHelper.ToRadians(180))
+                      * Matrix.CreateRotationZ(MathHelper.ToRadians(90));
+                scaleFactor = 0.7f;
+            }
+            else if (currentModel == plane || currentModel == sphere)
+            {
+                world = Matrix.CreateScale(10f)
+                      * Matrix.CreateRotationY(MathHelper.ToRadians(180))
+                      * Matrix.CreateRotationZ(MathHelper.ToRadians(90));
 
-                // Assuming you have a view/projection setup
-                RenderLSystem(lSystem.GetResult(), view, projection);
-
+                scaleFactor = 1f;
+            }
+            else if (currentModel == lSystemCoral)
+            {
+                world = Matrix.Identity;
+                scaleFactor = 1f;
             }
 
-            if (currentCoral != lSystemCoral)
+            Matrix scalingMatrix = Matrix.CreateScale(scaleFactor, scaleFactor, scaleFactor);
+
+
+            effect.CurrentTechnique = effect.Techniques[0];
+
+            if (currentModel == lSystemCoral) RenderLSystem(lSystem.GetResult(), view, projection);
+
+         
+            if (currentModel != lSystemCoral)
             {
                 foreach (EffectPass pass in effect.CurrentTechnique.Passes)
                 {
-                    foreach (ModelMesh mesh in currentCoral.Meshes)
+                    foreach (ModelMesh mesh in currentModel.Meshes)
                     {
                         foreach (ModelMeshPart part in mesh.MeshParts)
                         {
+                            if (currentModel == sphere || currentModel == plane)
+                            {
+                                scaleFactor = 100f;
+                            }
                             effect.Parameters["World"].SetValue(mesh.ParentBone.Transform * world * scalingMatrix); // Apply scale
                             effect.Parameters["View"].SetValue(view);
                             effect.Parameters["Projection"].SetValue(projection);
@@ -273,7 +367,6 @@ namespace Cellular_Shading_for_Organic_Topology
                             Matrix worldInverseTranspose = Matrix.Transpose(Matrix.Invert(mesh.ParentBone.Transform * world));
 
                             effect.Parameters["WorldInverseTranspose"].SetValue(worldInverseTranspose);
-                            effect.Parameters["LightDirection"].SetValue(lightDirection);
 
                             // Pass in the density, octaves, and color variables
                             effect.Parameters["Density"].SetValue(noiseDensity);
@@ -305,27 +398,20 @@ namespace Cellular_Shading_for_Organic_Topology
 
                 String CoralTechnique()
                 {
-                    if (currentCoral == tableCoral)
+                    return currentModel switch
                     {
-                        return "Coral Model + Worley Noise";
-                    }
-
-                    else
-                    {
-                        return "L-System + Worley Noise";
-                    }
+                        var model when model == tableCoral => "Coral Model + Worley Noise",
+                        var model when model == lSystemCoral => "L-System",
+                        var model when model == sphere => "Sphere + Worley Noise",
+                        var model when model == plane => "Plane + Worley Noise",
+                        _ => "Unknown"
+                    };
                 }
 
                 String CheckAmplitudeType()
                 {
-                    if (invertAmplitude)
-                    {
-                        return "Inverted Amplitude";
-                    }
-                    else
-                    {
-                        return "Normal Amplitude";
-                    }
+                    if (invertAmplitude) return "Inverted Amplitude";
+                    else return "Normal Amplitude";
                 }
 
                 _spriteBatch.Begin();
@@ -334,43 +420,68 @@ namespace Cellular_Shading_for_Organic_Topology
                 _spriteBatch.DrawString(font, "___________________", new Vector2(30, startY + 5), Color.LemonChiffon);
                 _spriteBatch.DrawString(font, "( " + offset.X.ToString("0.000") + ", " + offset.Y.ToString("0.000") + ", " + offset.Z.ToString("0.000") + " )", new Vector2(30, startY += spacing), Color.LemonChiffon);
                 _spriteBatch.DrawString(font, "Camera Distance: " + distance.ToString("0.00"), new Vector2(30, startY += spacing), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Coral Technique: " + CoralTechnique(), new Vector2(30, startY += spacing), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Noise Density: " + noiseDensity, new Vector2(30, startY += spacing), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Amplitude: " + amplitude, new Vector2(30, startY += spacing), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Invert Amplitude: " + CheckAmplitudeType(), new Vector2(30, startY += spacing), Color.LemonChiffon);
-                _spriteBatch.DrawString(font, "Noise Octives: " + octaves, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                _spriteBatch.DrawString(font, "Technique: " + CoralTechnique(), new Vector2(30, startY += spacing), Color.LemonChiffon);
 
-
-
-                if (currentCoral == lSystemCoral)
-                {
-                    _spriteBatch.DrawString(font, "Current L-System Rule", new Vector2(30, startY += spacing), Color.LemonChiffon);
+                if (currentModel == lSystemCoral)
+                {                    
+                    _spriteBatch.DrawString(font, "Current L-System Rule: Press 'L'", new Vector2(30, startY += spacing), Color.LemonChiffon);
+                    _spriteBatch.DrawString(font, "L-System Iterations: " + iterations, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                    _spriteBatch.DrawString(font, "L-System Result Length: " + lSystem.GetResult().Length, new Vector2(30, startY += spacing), Color.LemonChiffon);
                 }
 
-                
+                if (currentModel != lSystemCoral)
+                {
+                    _spriteBatch.DrawString(font, "Noise Density: " + noiseDensity, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                    _spriteBatch.DrawString(font, "Amplitude: " + amplitude, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                    _spriteBatch.DrawString(font, "Amplitude Type: " + CheckAmplitudeType(), new Vector2(30, startY += spacing), Color.LemonChiffon);
+                    _spriteBatch.DrawString(font, "Noise Octives: " + octaves, new Vector2(30, startY += spacing), Color.LemonChiffon);
+                }
+
+                _spriteBatch.DrawString(font, $"Coral Color (RGB): ({coralColor.X:0.00}, {coralColor.Y:0.00}, {coralColor.Z:0.00})", new Vector2(30, startY += spacing), Color.LemonChiffon);
                 _spriteBatch.End();
             }
 
             if (toggleHelpScreen)
             {
+                int startY = 20;
+                int spacing = 30;
+
                 _spriteBatch.Begin();
-                _spriteBatch.DrawString(font, "Controls:", new Vector2(1550, 20), Color.Yellow);
-                _spriteBatch.DrawString(font, "Rotate Camera: Left Mouse Drag", new Vector2(1550, 50), Color.White);
-                _spriteBatch.DrawString(font, "Zoom: Right Mouse Drag", new Vector2(1550, 70), Color.White);
-                _spriteBatch.DrawString(font, "Pan: Middle Mouse Drag", new Vector2(1550, 90), Color.White);
-                _spriteBatch.DrawString(font, "Rotate Light: Arrow Keys", new Vector2(1550, 110), Color.White);
-                _spriteBatch.DrawString(font, "Reset Camera & Light: S", new Vector2(1550, 130), Color.White);
-                _spriteBatch.DrawString(font, "Change Noise Density: D (+), Shift + D (-)", new Vector2(1550, 150), Color.White);
-                _spriteBatch.DrawString(font, "Change Noise Octaves: +/-", new Vector2(1550, 170), Color.White);
-                _spriteBatch.DrawString(font, "", new Vector2(1550, 190), Color.White);
-                _spriteBatch.DrawString(font, "", new Vector2(1550, 210), Color.White);
-                _spriteBatch.DrawString(font, "Toggle Help Screen: ?", new Vector2(1550, 230), Color.White);
-                _spriteBatch.DrawString(font, "Show Parameter Values: H", new Vector2(1550, 250), Color.White);
+                _spriteBatch.DrawString(font, "Controls:", new Vector2(1300, startY), Color.Yellow);
+                _spriteBatch.DrawString(font, "Rotate Camera: Left Mouse Drag", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Zoom: Right Mouse Drag", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Pan: Middle Mouse Drag", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Reset Camera & Stats: S", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Density: D (+), Shift + D (-) ", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Density (fast): CNTRL + [ D (+), Shift + D (-) ]", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Amplitude: A (+), Shift + A (-) ", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Amplitude (fast): CNTRL + [ A (+), Shift + A (-) ]", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Toggle Invert Amplitude: Tab", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Octaves: +/-", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Coral Color: R(Red+), G(Green+), B(Blue+), Shift(Color-)", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Switch Model: R(Red+), G(Green+), B(Blue+), Shift(Color-)", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "L-System Iterations: Up (+) and Down (-) keys", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Input Custom Rule: C", new Vector2(1300, startY += spacing), Color.White);
+
                 _spriteBatch.End();
             }
 
+            _spriteBatch.Begin();
+            _spriteBatch.DrawString(font, "Toggle Stats: H/h", new Vector2(30, 970), Color.White);
+            _spriteBatch.DrawString(font, "Toggle Help: ?", new Vector2(30, 1000), Color.Yellow);
+            _spriteBatch.End();
 
             base.Draw(gameTime);
+        }
+
+
+        struct TurtleState
+        {
+            public Vector3 Position;
+            public Vector3 Forward;
+            public Vector3 Up;
+            public Matrix World;
+            public float Radius;
         }
 
         void RenderLSystem(string instructions, Matrix view, Matrix projection)
@@ -380,8 +491,10 @@ namespace Cellular_Shading_for_Organic_Topology
             {
                 Position = Vector3.Zero,
                 Forward = Vector3.Up,
-                Up = Vector3.Forward
+                Up = Vector3.Forward,
+                Radius = 1.0f
             };
+
 
             float segmentLength = 1f;
             float rotationAngle = MathHelper.ToRadians(25f);
@@ -395,7 +508,7 @@ namespace Cellular_Shading_for_Organic_Topology
                         Vector3 end = start + turtle.Forward * segmentLength;
 
                         // Build transform
-                        Matrix scale = Matrix.CreateScale(0.1f * 20, segmentLength / 2f, 0.1f * 20);
+                        Matrix scale = Matrix.CreateScale(turtle.Radius, segmentLength / 2f, turtle.Radius);
                         Matrix orientation = Matrix.CreateWorld(start, turtle.Forward, turtle.Up);
                         Matrix translation = Matrix.CreateTranslation(start + turtle.Forward * (segmentLength / 2f));
                         Matrix world = scale * orientation * translation;

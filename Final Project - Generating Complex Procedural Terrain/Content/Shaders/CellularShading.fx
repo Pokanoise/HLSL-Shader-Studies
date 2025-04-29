@@ -3,8 +3,6 @@ float4x4 View;
 float4x4 Projection;
 float4x4 WorldInverseTranspose;
 
-float3 LightDirection;
-
 // Variables to Pass to GPU
 float Density;
 float Amplitude;
@@ -98,6 +96,8 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
     output.Position = mul(worldPosition, WorldViewProjection);
     output.WorldPos = worldPosition.xyz;
     output.Normal = worldNormal;
+    output.TexCoord = input.Position.xy;
+
        
     return output;
 }
@@ -148,12 +148,4 @@ technique CellularShading
     }
 }
 
-technique Voronoi
-{
-    pass P0
-    {
-        VertexShader = compile vs_4_0 VertexShaderFunction();
-        PixelShader = compile ps_4_0 PixelShaderFunction();
-    }
-}
 
