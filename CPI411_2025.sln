@@ -39,6 +39,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Assignment04", "Assignment0
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lab12", "Lab12\Lab12.csproj", "{0C8ED8E6-4E2A-4B5B-9DE4-AA92BFD5AA24}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameEngine", "..\CPI311_GameEngineDev_Fall2024\GameEngine\GameEngine.csproj", "{716BDC94-8624-B436-8A0F-4E7154A86899}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -117,6 +119,10 @@ Global
 		{0C8ED8E6-4E2A-4B5B-9DE4-AA92BFD5AA24}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0C8ED8E6-4E2A-4B5B-9DE4-AA92BFD5AA24}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0C8ED8E6-4E2A-4B5B-9DE4-AA92BFD5AA24}.Release|Any CPU.Build.0 = Release|Any CPU
+		{716BDC94-8624-B436-8A0F-4E7154A86899}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{716BDC94-8624-B436-8A0F-4E7154A86899}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{716BDC94-8624-B436-8A0F-4E7154A86899}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{716BDC94-8624-B436-8A0F-4E7154A86899}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

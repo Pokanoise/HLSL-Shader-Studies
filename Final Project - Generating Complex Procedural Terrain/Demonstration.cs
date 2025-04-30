@@ -231,20 +231,34 @@ namespace Cellular_Shading_for_Organic_Topology
             }
 
             if (Keyboard.GetState().IsKeyDown(XNAKeys.C) && PreviousKeyboardState.IsKeyUp(XNAKeys.C))
-            {               
+            {
                 string input = Microsoft.VisualBasic.Interaction.InputBox(
-                    "Examples you can try:\n\n" +
+                    "Choose a predefined rule by number, or enter your own:\n\n" +
                     " 1. Staghorn Coral  :  F[+F]F[-F]F\n" +
                     " 2. Brain Coral         :  F[+F]F[-F]F[-F]F[+F]\n" +
                     " 3. Elkhorn Coral     :  F[+F]F[-F][F]\n" +
-                    " 4. Fan Coral            :  F[+F]F[-F]F[+F]F[-F]",
+                    " 4. Fan Coral            :  F[+F]F[-F]F[+F]F[-F]\n\n" +
+                    "Or enter your own L-system rule directly.",
                     "Custom L-System Rule",
                     "F[+F]F[-F]F");
 
-
                 if (!string.IsNullOrWhiteSpace(input))
                 {
-                    // Add the custom rule to the L-system
+                    input = input.Trim();
+
+                    Dictionary<string, string> predefinedRules = new Dictionary<string, string>
+                    {
+                        { "1", "F[+F]F[-F]F" },
+                        { "2", "F[+F]F[-F]F[-F]F[+F]" },
+                        { "3", "F[+F]F[-F][F]" },
+                        { "4", "F[+F]F[-F]F[+F]F[-F]" }
+                    };
+
+                    if (predefinedRules.ContainsKey(input))
+                    {
+                        input = predefinedRules[input];
+                    }
+
                     lSystem = new LSystem("F");
                     lSystem.AddRule('F', input);
                     lSystem.Generate(iterations);
@@ -252,6 +266,7 @@ namespace Cellular_Shading_for_Organic_Topology
                     MessageBox.Show("Custom L-System rule applied!", "Success", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
             }
+
 
 
             // Write L-System to a text file
