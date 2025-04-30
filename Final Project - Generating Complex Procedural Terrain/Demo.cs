@@ -16,7 +16,7 @@ namespace Cellular_Shading_for_Organic_Topology
 {
     public class Demo : Game
     {
-        private GraphicsDeviceManager _graphics;
+        private readonly GraphicsDeviceManager _graphics;
         private SpriteBatch _spriteBatch;
 
         // *** Matrices *** \\
@@ -24,8 +24,8 @@ namespace Cellular_Shading_for_Organic_Topology
         Matrix view = Matrix.CreateLookAt(new Vector3(1, 0, 25), new Vector3(), new Vector3(0, 1, 0));
         Matrix projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(90), 1.33f, 0.1f, 50000);
 
-        Vector3 cameraPosition = new Vector3(1, 1, 1);
-        Vector3 cameraTarget = new Vector3(0, 0, 0);
+        Vector3 cameraPosition = Vector3.One;
+        Vector3 cameraTarget = Vector3.Zero;
         float angle, angle2, cameraAngle;
         float distance = 1000;
         Vector3 offset;
@@ -132,6 +132,10 @@ namespace Cellular_Shading_for_Organic_Topology
 
             base.Draw(gameTime);
         }
+
+        // Add other methods here
+
+
 
         float CalculateCameraAngle()
         {

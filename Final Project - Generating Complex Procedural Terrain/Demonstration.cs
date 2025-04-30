@@ -25,8 +25,8 @@ namespace Cellular_Shading_for_Organic_Topology
         Matrix view = Matrix.CreateLookAt(new Vector3(1, 0, 25), new Vector3(), new Vector3(0, 1, 0));
         Matrix projection = Matrix.CreatePerspectiveFieldOfView(MathHelper.ToRadians(90), 1.33f, 0.1f, 50000);
 
-        Vector3 cameraPosition = new Vector3(1, 1, 1);
-        Vector3 cameraTarget = new Vector3(0, 0, 0);
+        Vector3 cameraPosition = Vector3.One;
+        Vector3 cameraTarget = Vector3.Zero;
 
         float angle, angle2, cameraAngle;
         float distance = 1000;
@@ -306,7 +306,7 @@ namespace Cellular_Shading_for_Organic_Topology
             GraphicsDevice.DepthStencilState = new DepthStencilState();
 
             RasterizerState originalRasterizerState = _graphics.GraphicsDevice.RasterizerState;
-            RasterizerState rasterizerState = new RasterizerState();
+            RasterizerState rasterizerState = new();
             rasterizerState.CullMode = CullMode.None;
             GraphicsDevice.RasterizerState = rasterizerState;
 
@@ -356,10 +356,8 @@ namespace Cellular_Shading_for_Organic_Topology
                     {
                         foreach (ModelMeshPart part in mesh.MeshParts)
                         {
-                            if (currentModel == sphere || currentModel == plane)
-                            {
-                                scaleFactor = 100f;
-                            }
+                            if (currentModel == sphere || currentModel == plane) scaleFactor = 100f;
+                            
                             effect.Parameters["World"].SetValue(mesh.ParentBone.Transform * world * scalingMatrix); // Apply scale
                             effect.Parameters["View"].SetValue(view);
                             effect.Parameters["Projection"].SetValue(projection);
@@ -448,20 +446,23 @@ namespace Cellular_Shading_for_Organic_Topology
 
                 _spriteBatch.Begin();
                 _spriteBatch.DrawString(font, "Controls:", new Vector2(1300, startY), Color.Yellow);
-                _spriteBatch.DrawString(font, "Rotate Camera: Left Mouse Drag", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Zoom: Right Mouse Drag", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Pan: Middle Mouse Drag", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Reset Camera & Stats: S", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Change Noise Density: D (+), Shift + D (-) ", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Change Noise Density (fast): CNTRL + [ D (+), Shift + D (-) ]", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Change Noise Amplitude: A (+), Shift + A (-) ", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Change Noise Amplitude (fast): CNTRL + [ A (+), Shift + A (-) ]", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Toggle Invert Amplitude: Tab", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Change Noise Octaves: +/-", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Change Coral Color: R(Red+), G(Green+), B(Blue+), Shift(Color-)", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Switch Model: R(Red+), G(Green+), B(Blue+), Shift(Color-)", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "L-System Iterations: Up (+) and Down (-) keys", new Vector2(1300, startY += spacing), Color.White);
-                _spriteBatch.DrawString(font, "Input Custom Rule: C", new Vector2(1300, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Rotate Camera: Left Mouse Drag", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Zoom: Right Mouse Drag", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Pan: Middle Mouse Drag", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Reset Camera & Stats: S", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Noise:", new Vector2(1300, startY += spacing), Color.DarkBlue);
+                _spriteBatch.DrawString(font, "Change Noise Density: D (+), Shift + D (-) ", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Density (fast): CNTRL + [ D (+), Shift + D (-) ]", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Amplitude: A (+), Shift + A (-) ", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Amplitude (fast): CNTRL + [ A (+), Shift + A (-) ]", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Toggle Invert Amplitude: Tab", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Noise Octaves: +/-", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Change Coral Color: R(Red+), G(Green+), B(Blue+), Shift(Color-)", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Switch Model: Num Keys 1 - 4", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "L-System:", new Vector2(1300, startY += spacing), Color.Purple);
+                _spriteBatch.DrawString(font, "L-System Iterations: Up (+) and Down (-) keys", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "View L-System String: L:", new Vector2(1320, startY += spacing), Color.White);
+                _spriteBatch.DrawString(font, "Input Custom Rule: C", new Vector2(1320, startY += spacing), Color.White);
 
                 _spriteBatch.End();
             }
@@ -515,15 +516,19 @@ namespace Cellular_Shading_for_Organic_Topology
 
                         foreach (ModelMesh mesh in cylinder.Meshes)
                         {
-                            foreach (BasicEffect effect in mesh.Effects)
+                            foreach (Effect effect in mesh.Effects)
                             {
-                                effect.World = world;
-                                effect.View = view;
-                                effect.Projection = projection;
-                                effect.EnableDefaultLighting();
+                                if (effect is BasicEffect basicEffect)
+                                {
+                                    basicEffect.World = world;
+                                    basicEffect.View = view;
+                                    basicEffect.Projection = projection;
+                                    basicEffect.EnableDefaultLighting();
+                                }
                             }
                             mesh.Draw();
                         }
+
 
                         turtle.Position = end;
                         break;
