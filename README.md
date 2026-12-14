@@ -20,6 +20,10 @@ The L-system coral matters to the piece. Cellular shading on a flat plane looks 
 
 My full write-up of the project, including how to implement the shader step by step: [Cellular Shading for Organic Topology paper](https://docs.google.com/document/d/1wMt79KQnQviXN3k-13wKePqcz0BIPJif/edit?usp=sharing)
 
+[![Cellular Shading demo](cellular-shading-demo.gif)](https://youtu.be/HZu5S9cZ9Pw)
+
+[Watch the demo video](https://youtu.be/HZu5S9cZ9Pw)
+
 The algorithm comes from Steven Worley's paper, [A Cellular Texture Basis Function](https://dl.acm.org/doi/pdf/10.1145/237170.237267) (SIGGRAPH 1996).
 
 The project was also inspired by [The Book of Shaders, Chapter 12: Cellular Noise](https://thebookofshaders.com/12/), which is where I first saw cellular noise explained as a shading technique.
