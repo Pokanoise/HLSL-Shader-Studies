@@ -18,6 +18,10 @@ What the shader does:
 
 The L-system coral matters to the piece. Cellular shading on a flat plane looks like a texture. On branching organic geometry it reads as growth, which is what the project is about.
 
+My full write-up of the project, including how to implement the shader step by step: [Cellular Shading for Organic Topology paper](https://docs.google.com/document/d/1wMt79KQnQviXN3k-13wKePqcz0BIPJif/edit?usp=sharing)
+
+The algorithm comes from Steven Worley's paper, [A Cellular Texture Basis Function](https://dl.acm.org/doi/pdf/10.1145/237170.237267) (SIGGRAPH 1996).
+
 ## The studies
 
 ### Lighting
