@@ -1,10 +1,10 @@
 # HLSL Shader Studies
 
-A collection of real-time graphics shaders written in HLSL for MonoGame, built system by system in ASU's CPI 411 Graphics for Games course in Spring 2025. Each folder is a small runnable project focused on one technique, and the final project implements a published algorithm from a technical paper.
+A collection of real-time graphics shaders written in HLSL for MonoGame, built system by system. Each folder is a small runnable project focused on one technique, and the featured project implements a published algorithm from a technical paper.
 
 ## Featured project: Cellular Shading for Organic Topology
 
-For the final project I chose a technical paper and implemented its algorithm as a shader. I chose Worley noise, the cellular texture basis function, and used it to shade organic surfaces.
+I chose a technical paper and implemented its algorithm as a shader. I chose Worley noise, the cellular texture basis function, and used it to shade organic surfaces. I wanted to model natural surfaces procedurally so I had to find an algorithm that would be a great fit. I had decided to choose coral as the organic surface.
 
 What the shader does:
 
@@ -22,7 +22,9 @@ My full write-up of the project, including how to implement the shader step by s
 
 The algorithm comes from Steven Worley's paper, [A Cellular Texture Basis Function](https://dl.acm.org/doi/pdf/10.1145/237170.237267) (SIGGRAPH 1996).
 
-## The studies
+The project was also inspired by [The Book of Shaders, Chapter 12: Cellular Noise](https://thebookofshaders.com/12/), which is where I first saw cellular noise explained as a shading technique.
+
+## Exercises and Studies
 
 ### Lighting
 
@@ -66,4 +68,4 @@ C# · HLSL · MonoGame 3.8.1 · .NET 6
 
 ## Credits
 
-All shader and application code is mine. Some demo assets came with the course materials, including skybox images, the bunny and teapot models, and a few textures. They are included so the projects run as submitted, and they belong to their original creators.
+All shader and application code is mine. Some demo assets, including skybox images, the bunny and teapot models, and a few textures, belong to their original creators and are included so the projects run.
